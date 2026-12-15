@@ -2,12 +2,15 @@
 .dl-world, .dl-w { position: absolute; inset: 0; }
 .dl-world { overflow: hidden; }
 .dl-w { will-change: transform; }
-.w-sky .layer { transform: scale(1.02); }
+.w-sky .layer { transform: scale(1.03); }
+.w-far .layer { transform: scale(1.07); }
+.w-mid .layer { transform: scale(1.1); }
+.w-fg .layer { transform: scale(1.12); }
 .dl-railing { left: 0; top: 50%; width: 100%; height: auto; }
 .still { display: none; }
-.sd { top: 44%; width: 7vw; min-width: 44px; height: auto; }
+.sd { top: 56%; width: 7vw; min-width: 44px; height: auto; }
 .sd-a { left: 58%; } .sd-b { left: 72%; }
-.dl-pairbox { position: absolute; left: 4%; bottom: 0; width: 46vw; height: 62vh; }
+.dl-pairbox { position: absolute; left: 4%; bottom: 90px; width: 46vw; height: 62vh; }
 .dl-pairbox .art, .breath, .lean, .turn { position: absolute; inset: 0; }
 .breath, .lean, .turn { width: 100%; height: 100%; }
 .dl-pairbox .art { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
@@ -16,7 +19,7 @@
 .sweep { position: absolute; top: -5%; height: 110%; width: auto; max-width: 70%; opacity: 0; object-fit: contain; pointer-events: none; }
 .sweep-l { left: 0; object-position: left; } .sweep-r { right: 0; object-position: right; }
 
-.dl-copy { position: absolute; z-index: 5; top: 8%; left: 46%; width: 48%; text-align: center; color: var(--ink); text-shadow: 0 0 14px rgba(255, 248, 232, 0.85); }
+.dl-copy { position: absolute; z-index: 5; top: 8%; left: 40%; width: 50%; text-align: center; color: var(--ink); text-shadow: 0 0 14px rgba(255, 248, 232, 0.85); }
 .dl-names { margin: 0; font: 400 clamp(52px, 7vw, 112px)/1.05 "Pinyon Script", cursive; --p: 112;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--p) * 1% - 10%), transparent calc(var(--p) * 1% + 10%));
   mask-image: linear-gradient(90deg, #000 calc(var(--p) * 1% - 10%), transparent calc(var(--p) * 1% + 10%)); }
@@ -26,8 +29,9 @@
 @media (max-aspect-ratio: 4/5) {
   .dl-copy { top: 6%; left: 6%; width: 88%; }
   .dl-names { font-size: clamp(46px, 13.5vw, 90px); }
-  .dl-pairbox { left: 0; width: 100%; height: 46vh; }
-  .sd { width: 14vw; top: 45%; }
+  .dl-pairbox { left: 0; bottom: 110px; width: 100%; height: 42vh; }
+  .dl-railing { top: 36%; }
+  .sd { width: 14vw; top: 33%; }
   .sd-a { left: 22%; } .sd-b { left: 68%; }
 }
 @media (prefers-reduced-motion: reduce) { .still { display: block; } }

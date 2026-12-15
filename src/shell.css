@@ -1,0 +1,398 @@
+/* Shell: landing overlay, round index, control bar, film progress. */
+.film-progress,
+footer,
+.idx {
+  position: fixed;
+  z-index: 40;
+}
+
+/* ---------- landing ---------- */
+.landing {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18svh 24px 120px;
+  text-align: center;
+}
+.landing::before {
+  content: "";
+  position: absolute;
+  inset: 22% 4% 14%;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 46%, rgba(255, 248, 232, 0.82), rgba(255, 248, 232, 0) 68%);
+}
+.landing-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.landing-names {
+  margin: 0;
+  font: 400 min(clamp(64px, 12svh, 150px), 14.5vw) / 1 var(--script);
+  color: var(--gold);
+  text-shadow: 0 2px 18px rgba(255, 248, 232, 0.9);
+}
+.landing-dates {
+  margin: 0.9em 0 0;
+  font: 400 clamp(11px, 1.7svh, 15px) / 1.4 var(--caps);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--olive);
+}
+.landing-invite {
+  margin: 0.8em 0 0;
+  max-width: 24em;
+  font: italic 600 clamp(17px, 2.6svh, 25px) / 1.25 var(--serif);
+  color: var(--olive);
+}
+.play {
+  pointer-events: auto;
+  position: relative;
+  margin-top: clamp(20px, 4svh, 40px);
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #fffaf0;
+  background: radial-gradient(circle at 35% 28%, #b98a3a, var(--gold) 70%);
+  box-shadow:
+    0 10px 30px rgba(120, 80, 20, 0.35),
+    inset 0 0 0 3px rgba(255, 244, 214, 0.45);
+  transition: transform 0.25s;
+}
+.play:hover {
+  transform: scale(1.06);
+}
+.play::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  animation: pulse 2.4s ease-out infinite;
+}
+.play svg {
+  width: 36px;
+  height: 36px;
+  fill: currentColor;
+  margin-left: 4px;
+}
+.play span {
+  font: 400 12px / 1 var(--caps);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  margin-left: 0.26em;
+}
+@keyframes pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+.cue {
+  position: absolute;
+  left: 50%;
+  bottom: 104px;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font: 400 11px / 1 var(--caps);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--olive);
+}
+.cue i {
+  width: 1px;
+  height: 30px;
+  background: linear-gradient(var(--gold), transparent);
+  transform-origin: top;
+  animation: cue 1.8s ease-in-out infinite;
+}
+.cue i::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  bottom: -2px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--gold);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+@keyframes cue {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(0.6);
+  }
+  50% {
+    transform: translateY(8px) scaleY(1);
+  }
+}
+.flock {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.reduced .landing {
+  position: relative;
+  order: -1;
+  inset: auto;
+  pointer-events: auto;
+  min-height: 60svh;
+  padding: 12svh 24px 40px;
+  background: radial-gradient(ellipse at 50% 30%, #fffaf0, var(--paper-2));
+}
+.reduced .play,
+.reduced .cue {
+  display: none;
+}
+
+/* ---------- round index ---------- */
+.idx {
+  top: 16px;
+  left: 16px;
+}
+.idx-toggle {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 250, 240, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(80, 60, 20, 0.22);
+  font: 400 13px / 1 var(--caps);
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+.idx-toggle .ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+.idx-toggle circle {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - 100 * var(--film, 0));
+}
+.idx nav {
+  position: absolute;
+  top: 58px;
+  left: 0;
+  width: 232px;
+  padding: 8px 8px 8px 0;
+  border-radius: 22px;
+  background: rgba(255, 250, 240, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 34px rgba(80, 60, 20, 0.28);
+  visibility: hidden;
+}
+.idx nav button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px 0 40px;
+  border-radius: 0 22px 22px 0;
+  text-align: left;
+  font: 400 13px / 1 var(--caps);
+  letter-spacing: 0.1em;
+  color: var(--olive);
+}
+.idx nav button span:first-child {
+  color: var(--gold);
+  letter-spacing: 0.06em;
+}
+.idx nav button[aria-current="step"] {
+  color: var(--gold);
+  background: rgba(151, 102, 33, 0.1);
+}
+.idx nav button:hover {
+  color: var(--rust);
+}
+.idx-line {
+  position: absolute;
+  left: 20px;
+  top: 30px;
+  bottom: 30px;
+  width: 2px;
+  background: rgba(151, 102, 33, 0.22);
+}
+.idx-line i {
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform-origin: top;
+  transform: scaleY(calc(var(--cur, 0) / 5));
+  transition: transform 0.5s;
+}
+.idx-line b {
+  position: absolute;
+  left: -7px;
+  top: calc(var(--cur, 0) * 44px - 7px);
+  width: 16px;
+  height: 16px;
+  transition: top 0.5s;
+}
+.idx-line b svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--gold);
+  display: block;
+}
+
+/* ---------- control bar ---------- */
+footer {
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 6px 24px rgba(80, 60, 20, 0.25),
+    inset 0 0 0 1px rgba(165, 128, 73, 0.4);
+}
+footer button {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 400 12px / 1 var(--caps);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--olive);
+  white-space: nowrap;
+}
+footer button:hover {
+  background: rgba(151, 102, 33, 0.12);
+  color: var(--rust);
+}
+footer .transport {
+  background: var(--gold);
+  color: #fffaf0;
+  padding: 0 20px 0 16px;
+}
+footer .transport:hover {
+  background: #7d521a;
+  color: #fffaf0;
+}
+footer .transport svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+footer .speed {
+  min-width: 56px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+footer .music[aria-pressed="false"] {
+  opacity: 0.6;
+}
+.film-progress {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(151, 102, 33, 0.16);
+  pointer-events: none;
+}
+.film-progress i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left;
+  transform: scaleX(var(--film, 0));
+}
+.reduced .film-progress {
+  display: none;
+}
+
+/* ---------- phone ---------- */
+@media (max-aspect-ratio: 4/5) {
+  .idx {
+    left: auto;
+    right: 12px;
+    top: 12px;
+  }
+  .idx nav {
+    left: auto;
+    right: 0;
+  }
+  .landing {
+    padding-bottom: 150px;
+  }
+  .landing-dates {
+    letter-spacing: 0.16em;
+  }
+  .cue {
+    bottom: 92px;
+  }
+  footer button {
+    padding: 0 12px;
+  }
+  footer .transport {
+    padding: 0 16px 0 12px;
+  }
+  footer .music {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play::after,
+  .cue i {
+    animation: none;
+  }
+}
+
+/* numerals: Marcellus draws "1" like a capital I, so numbers use lining Cormorant */
+.idx-toggle,
+.idx nav button span:first-child,
+footer .speed {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum";
+}
+.idx-toggle {
+  font-size: 17px;
+}
+footer .speed {
+  font-size: 19px;
+}

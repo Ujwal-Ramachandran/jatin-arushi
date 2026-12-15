@@ -21,6 +21,8 @@ try {
   };
   const nav = p.locator("nav button");
   const click = async (i) => {
+    const toggle = p.locator("button[aria-controls]");
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
     await nav.nth(i).click();
     await wait(1650);
     check(

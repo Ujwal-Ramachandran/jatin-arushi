@@ -1,0 +1,13 @@
+import { chromium } from "playwright-core";
+const b = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+const p = await b.newPage({ viewport:{width:1440,height:900} });
+p.on("pageerror",e=>console.log("ERR",e.message.slice(0,200)));
+await p.goto("http://localhost:5103/harness.html?scene=Delhi"); await p.waitForTimeout(2500);
+const snap=()=>p.evaluate(()=>[...document.querySelectorAll(".dl-frame,.dove,.dl-names")].map(e=>e.getBoundingClientRect()).map(r=>[r.x|0,r.y|0].join(",")).join("|"));
+await p.evaluate(()=>{window.tl.time(6)}); const a=await snap();
+for (const t of [13,2,9,0]) await p.evaluate(t=>{window.tl.time(t)},t);
+await p.evaluate(()=>{window.tl.time(6)}); console.log("reverse same:", a===await snap());
+await p.setViewportSize({width:1000,height:900}); await p.waitForTimeout(300); await p.evaluate(()=>{window.tl.time(9)});
+await p.screenshot({path:"screenshots/delhi/resize.png"});
+console.log(await p.evaluate(()=>[...document.querySelectorAll(".dl-frame,.layer img")].map(i=>i.className+" "+i.naturalWidth+" vs "+Math.round(i.getBoundingClientRect().width*devicePixelRatio)).join("\n")));
+await b.close();

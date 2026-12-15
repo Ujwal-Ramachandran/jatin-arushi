@@ -1,0 +1,15 @@
+{
+ "vancouver": [
+  0.5168,
+  0.041
+ ],
+ "singapore": [
+  0.6947,
+  0.5798
+ ],
+ "delhi": [
+  0.5655,
+  0.48
+ ],
+ "note": "normalized [x,y] in props/globe.webp (0..1, y down). Azimuthal-equidistant, centre 60E/25N, circle edge = 115 deg; Vancouver is at ~106 deg i.e. near the limb (orthographic would hide it)."
+}

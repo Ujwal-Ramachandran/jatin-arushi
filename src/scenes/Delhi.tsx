@@ -26,7 +26,6 @@ export function View() {
         </div>
         <div className="dl-w w-pair">
           <div className="dl-pairbox">
-            <Art path="props/delhi-bench" className="dl-bench" />
             <div className="breath"><div className="lean"><div className="turn">
               {FRAMES.map((i) => <Art key={i} path={`chars/delhi/pair-${i}`} className="dl-frame" />)}
             </div></div></div>
@@ -48,7 +47,7 @@ export function View() {
 export function build({ tl, duration: D, q, doves: [a, b], mobile }: SceneCtx) {
   const one = (s: string) => q(s)[0];
   const T = (f: number) => f * D; // fraction -> seconds
-  const RAIL0 = 0.8, RAIL1 = 0.5, PERCH = 0.03; // railing top (viewport frac) at start / settled
+  const RAIL1 = mobile ? 0.4 : 0.63, RAIL0 = RAIL1 + 0.3, PERCH = 0.03; // visible rail line (viewport frac) settled / at start
   const pa: Pt = [mobile ? 0.3 : 0.6, RAIL0 - PERCH], pb: Pt = [mobile ? 0.72 : 0.74, RAIL0 - PERCH];
   const pa1: Pt = [pa[0], RAIL1 - PERCH], pb1: Pt = [pb[0], RAIL1 - PERCH];
   const pan = [T(0.28), T(0.55) - T(0.28)] as const; // start, length of camera pan
@@ -60,7 +59,7 @@ export function build({ tl, duration: D, q, doves: [a, b], mobile }: SceneCtx) {
   tl.fromTo(one(".sweep-l"), { xPercent: 0, rotation: 0 }, { xPercent: -105, rotation: -4, duration: T(0.12), ease: "power2.in" }, 0.1)
     .fromTo(one(".sweep-r"), { xPercent: 0, rotation: 0 }, { xPercent: 105, rotation: 4, duration: T(0.12), ease: "power2.in" }, 0.3)
     .fromTo(one(".sweep-l"), { xPercent: -105, rotation: -4 }, { xPercent: 0, rotation: 0, duration: T(0.14), ease: "power2.out" }, T(0.86))
-    .fromTo(one(".sweep-r"), { xPercent: 105, rotation: 4 }, { xPercent: 0, rotation: 0, duration: T(0.14), ease: "power2.out" }, T(0.88));
+    .fromTo(one(".sweep-r"), { xPercent: 105, rotation: 4 }, { xPercent: 0, rotation: 0, duration: T(0.135), ease: "power2.out" }, T(0.865));
 
   /* camera: high on the temple -> down to the couple. parallax sky .1 / far .25 / mid .5 / rail,pair,fg 1 */
   const cam = (s: string, y0: number, z0?: number) =>
@@ -69,8 +68,11 @@ export function build({ tl, duration: D, q, doves: [a, b], mobile }: SceneCtx) {
   cam(".w-far", 7.5, 1);
   cam(".w-mid", 15, 1);
   cam(".w-rail", (RAIL0 - RAIL1) * 100);
-  cam(".w-pair", 83);
+  cam(".w-pair", 125);
   cam(".w-fg", 30);
+  // continuous camera push-in from t=0 through the pan (no still stretch during arrival); ends on the CSS default scale
+  for (const [sel, z] of [[".w-sky", 1.0], [".w-far", 1.0], [".w-mid", 1.0], [".w-fg", 1.0]] as const)
+    tl.from(one(sel + " .layer"), { scale: z, transformOrigin: "50% 100%", duration: T(0.55), ease: "none" }, 0);
   // temple is already framed at t=0 (start high): slow settle-in before the pan, then drift down/out at the end
   tl.to(q(".w-far, .w-mid, .w-fg"), { yPercent: (i) => [-1.5, -3, -5][i], duration: T(0.2), ease: "sine.inOut" }, T(0.8));
 

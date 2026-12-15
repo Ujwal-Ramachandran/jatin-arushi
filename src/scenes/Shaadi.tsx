@@ -113,11 +113,11 @@ export function build({ root, tl, duration: D, mobile, doves: [da, db], q }: Sce
     .fromTo(stage, { xPercent: 0 }, { xPercent: -1.6, duration: at(0.75), ease: "sine.inOut" }, at(0.25));
 
   // foliage clears 0-22%, returns 86-100%
-  const cover = mobile ? 70 : 55;
+  const cover = 100;
   tl.fromTo(fl, { xPercent: cover }, { xPercent: 0, duration: at(0.22), ease: "power2.inOut" }, 0)
     .fromTo(fr, { xPercent: -cover }, { xPercent: 0, duration: at(0.22), ease: "power2.inOut" }, 0.1)
     .fromTo(fl, { xPercent: 0 }, { xPercent: cover, duration: at(0.14), ease: "power2.in", immediateRender: false }, at(0.86))
-    .fromTo(fr, { xPercent: 0 }, { xPercent: -cover, duration: at(0.14), ease: "power2.in", immediateRender: false }, at(0.88));
+    .fromTo(fr, { xPercent: 0 }, { xPercent: -cover, duration: at(0.12), ease: "power2.in", immediateRender: false }, at(0.88));
 
   // diya flames: offset sine flicker; every tween ends <= D so the timeline length stays exact
   flames.forEach((f, i) => {
@@ -129,7 +129,7 @@ export function build({ root, tl, duration: D, mobile, doves: [da, db], q }: Sce
   petals(tl, canvas, mobile ? 36 : 64, D);
 
   // doves arrive from top-right, land on the temple roof edge; depart together to Blessings' start points
-  const roofA: dove.Pt = mobile ? [0.36, 0.17] : [0.44, 0.17], roofB: dove.Pt = mobile ? [0.64, 0.19] : [0.56, 0.17];
+  const roofA: dove.Pt = mobile ? [0.4, 0.655] : [0.44, 0.17], roofB: dove.Pt = mobile ? [0.6, 0.655] : [0.56, 0.17];
   dove.place(tl, da, [1.15, 0.1], 0, "flap", 0.8);
   dove.place(tl, db, [1.2, 0.16], 0, "flap", 0.8);
   dove.land(tl, da, [[1.15, 0.1], [0.85, 0.08], [0.6, 0.12], roofA], 0.5, at(0.25) - 0.5, 0.6);
@@ -143,7 +143,7 @@ export function build({ root, tl, duration: D, mobile, doves: [da, db], q }: Sce
   const seq = Array.from({ length: Math.round(WALK / 0.12) }, (_, k) => k % 6).concat(0);
   poses(tl, ap, seq, W0, WALK, seq.map((_, k) => Math.min(k * 0.12, WALK)));
   gsap.set(arushi, { transformOrigin: "50% 100%" });
-  tl.fromTo(arushi, { yPercent: 140, xPercent: -22, scale: 1.2 }, { yPercent: 0, xPercent: 0, scale: 1, duration: WALK, ease: "none" }, W0)
+  tl.fromTo(arushi, { yPercent: 215, xPercent: -22, scale: 1.2 }, { yPercent: 0, xPercent: 0, scale: 1, duration: WALK, ease: "none" }, W0)
     .fromTo(bob, { yPercent: 0 }, { yPercent: -1.3, duration: STEP / 2, ease: "sine.out", yoyo: true, repeat: N * 2 - 1 }, W0)
     .fromTo(veil, { rotation: -1.6, transformOrigin: "50% 12%" }, { rotation: 1.6, duration: STEP, ease: "sine.inOut", yoyo: true, repeat: N - 1 }, W0 + 0.1)
     .to(veil, { rotation: 0, duration: 0.8, ease: "sine.out" }, W0 + WALK + 0.1)

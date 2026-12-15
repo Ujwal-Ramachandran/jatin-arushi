@@ -16,6 +16,8 @@ export function poses(
   duration: number,
   times?: number[],
 ) {
+  // Decode every pose up front so a hidden frame never pops in late the first time it shows.
+  frames.forEach((f) => (f as HTMLImageElement).decode?.().catch(() => {}));
   const t = times ?? seq.map((_, k) => (k * duration) / seq.length);
   tl.set(frames, { autoAlpha: 0, zIndex: 0 }, at).set(frames[seq[0]], { autoAlpha: 1, zIndex: 1 }, at);
   for (let k = 1; k < seq.length; k++) {

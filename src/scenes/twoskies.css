@@ -1,0 +1,30 @@
+/* Scene 1 "Two Skies". Default CSS = the composed readable still (whole globe, both arcs drawn, all three lines). */
+.ts-world { --G: min(84vh, 90vw); }
+@media (max-aspect-ratio: 4/5) { .ts-world { --G: 135vw; } }
+.ts-world { position: absolute; inset: 0; overflow: hidden; background: #f4e6c8; }
+.ts-sky, .ts-clouds { will-change: transform; }
+.ts-clouds { inset: -6% -14%; }
+.ts-globe { position: absolute; left: 0; top: 0; width: var(--G); height: var(--G); transform-origin: 0 0; transform: translate(calc(50vw - var(--G) / 2), calc(46vh - var(--G) / 2)); will-change: transform; }
+.ts-globe-img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
+.ts-arcs { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; --sw: 3; }
+.ts-arcs path { fill: none; stroke-linecap: round; stroke-width: calc(var(--sw) * 1px); }
+.ts-guide { stroke: rgb(255 250 235 / 0.8); stroke-dasharray: 0.1 calc(var(--sw) * 3.4); }
+.ts-arc { stroke: #c8891f; stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 3px rgb(255 226 150 / 0.9)); }
+.ts-city { width: calc(var(--G) * 0.2); transform: translate(-50%, -88%); }
+.ts-delhi-skyline { width: calc(var(--G) * 0.24); }
+.ts-fol { top: -6%; height: 112%; width: auto; max-width: 48%; object-fit: contain; will-change: transform; }
+.ts-fol-l { left: 0; }
+.ts-fol-r { right: 0; }
+.ts-copy { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); width: min(86%, 700px); text-align: center; pointer-events: none;
+  padding: 1.1em 1em 0.9em; background: radial-gradient(closest-side, rgb(255 246 228 / 0.62), rgb(255 246 228 / 0.38) 70%, transparent); }
+.ts-copy p { margin: 0.25em 0; font: italic 600 clamp(20px, 2.9vh, 30px) / 1.3 "Cormorant Garamond", serif; color: #4a3418; text-shadow: 0 0 10px rgb(255 246 228 / 0.9); }
+@media (max-aspect-ratio: 4/5) { .ts-copy { bottom: 12%; } .ts-copy p { font-size: clamp(19px, 2.6vh, 24px); } }
+/* reduced motion: still pair of perched doves (the flying overlay is hidden) */
+.ts-still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ts-still { display: block; }
+  .ts-pd { position: absolute; top: 18%; width: clamp(56px, 9vw, 120px); }
+  .ts-pda { left: 62%; }
+  .ts-pdb { left: 70%; top: 22%; transform: scaleX(-1); }
+}
+.ts-pin { position: absolute; width: 0; height: 0; }

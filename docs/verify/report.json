@@ -1,0 +1,32 @@
+{
+  "390": {
+    "errors": [],
+    "upscaled": {
+      "props/sangeet-glow.webp": 4.11,
+      "props/foliage-left.webp": 2.65,
+      "props/foliage-right.webp": 2.65,
+      "props/globe.webp": 2.37,
+      "bg/twoskies/clouds-phone.webp": 1.34,
+      "bg/sangeet/sky-phone.webp": 1.22,
+      "bg/sangeet/far-phone.webp": 1.22,
+      "bg/sangeet/mid-phone.webp": 1.22,
+      "bg/sangeet/fg-phone.webp": 1.22,
+      "bg/delhi/fg-phone.webp": 1.14,
+      "bg/delhi/mid-phone.webp": 1.12,
+      "bg/shaadi/sky-phone.webp": 1.12,
+      "bg/shaadi/far-phone.webp": 1.12,
+      "bg/shaadi/mid-phone.webp": 1.12,
+      "bg/shaadi/fg-phone.webp": 1.12,
+      "bg/delhi/far-phone.webp": 1.09,
+      "bg/twoskies/sky-phone.webp": 1.07
+    }
+  },
+  "1440": {
+    "errors": [],
+    "upscaled": {
+      "props/sangeet-glow.webp": 2.81,
+      "props/globe.webp": 1.13,
+      "props/foliage-left.webp": 1.06
+    }
+  }
+}

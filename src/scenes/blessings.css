@@ -1,0 +1,31 @@
+/* Blessings (.s5): default CSS = composed readable final frame. */
+.s5 .bl-world, .s5 .bl-cam { position: absolute; inset: 0; }
+.s5 .bl-world { overflow: hidden; }
+.s5 .bl-emblem { left: 8%; top: 6%; width: 40%; height: 34vh; object-fit: contain; will-change: transform; }
+.s5 .bl-branch { left: 8%; top: 46%; width: 40%; height: 18vh; object-fit: contain; }
+.s5 .bl-fol { top: 0; height: 100%; width: 50%; object-fit: contain; object-position: 50% 0; will-change: transform; }
+.s5 .bl-fl { left: -50%; } .s5 .bl-fr { right: -50%; }
+.s5 .bl-still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .s5 .bl-still { display: block; }
+  .s5 .bl-sd { top: 42%; width: 7vw; height: 7vw; object-fit: contain; }
+  .s5 .bl-sd1 { left: 17%; } .s5 .bl-sd2 { left: 33%; }
+}
+.s5 .bl-card {
+  position: absolute; left: 54%; top: 50%; translate: 0 -50%; transform: none; width: min(40%, 540px);
+  text-align: center; opacity: 1; padding: 22px 26px; border-radius: 16px; background: rgba(252, 246, 234, 0.86); color: #3d3a33; font: 400 16px/1.5 Marcellus, serif; z-index: 5;
+}
+.s5 .bl-card h1 { font: 400 clamp(60px, 9svh, 110px)/1 "Pinyon Script", cursive; color: #8a6a2a; margin: 0.1em 0; }
+.s5 .bl-card small { display: block; text-transform: uppercase; letter-spacing: 0.18em; font-size: 12px; }
+.s5 .bl-card .clock { display: flex; justify-content: center; gap: 0.8em; margin: 0.5em 0; font: 400 2em Marcellus, serif; }
+.s5 .bl-card .clock small { font-size: 10px; }
+.s5 .bl-card p { margin: 0.6em auto; max-width: 20em; font-size: 1.1em; }
+.s5 .bl-card em { display: block; margin: 0.8em 0 0.2em; }
+@media (max-aspect-ratio: 4/5) {
+  .s5 .bl-fol { width: 75%; } .s5 .bl-fl { left: -75%; } .s5 .bl-fr { right: -75%; }
+  .s5 .bl-emblem { left: 25%; top: 3%; width: 50%; height: 17vh; }
+  .s5 .bl-branch { left: 10%; top: 24%; width: 80%; height: 12vh; }
+  .s5 .bl-card { left: 6%; top: 38%; max-height: calc(100% - 38% - 120px); translate: none; width: 88%; font-size: 14px; }
+  .s5 .bl-card h1 { font-size: 56px; }
+  .s5 .bl-sd { top: 28%; } .s5 .bl-sd1 { left: 32%; } .s5 .bl-sd2 { left: 60%; }
+}

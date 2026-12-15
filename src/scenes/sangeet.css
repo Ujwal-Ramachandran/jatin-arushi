@@ -1,0 +1,84 @@
+/* Sangeet scene. Default state = composed still: night, lights on, couple mid-sway, card visible. */
+.s3 canvas.tw { width: 100%; height: 100%; }
+.s3 .sg, .s3 .cam, .s3 .par, .s3 .strings, .s3 .glow, .s3 canvas.tw, .s3 .daylight { position: absolute; inset: 0; pointer-events: none; }
+.s3 .sg { overflow: hidden; background: #0c1030; }
+.s3 .cam, .s3 .par { }
+.s3 .dusk { position: absolute; inset: -6%; opacity: 0; background: linear-gradient(#f2a35e, #d9708a 45%, #5a3d7a); }
+
+/* couple */
+.s3 .stage { position: absolute; left: 0; right: 0; bottom: 11%; height: 58%; }
+.s3 .slot { position: absolute; bottom: 0; height: 100%; width: 22%; }
+.s3 .slot.jatin { left: 54%; }
+.s3 .slot.arushi { left: 71%; }
+.s3 .fig, .s3 .bob, .s3 .flare { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.s3 .pose { inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; opacity: 0; visibility: hidden; }
+.s3 .pose.rest { opacity: 1; visibility: inherit; }
+
+/* lights */
+.s3 .glow { overflow: hidden; }
+.s3 .glow img { left: 0; top: -38%; width: 100%; height: auto; aspect-ratio: 1; }
+.s3 .strings { height: 42%; bottom: auto; }
+.s3 .sgrp { position: absolute; inset: 0; }
+.s3 .lt { inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0.9; }
+.s3 .sgrp svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.s3 .sgrp path { fill: none; stroke: rgba(40, 28, 18, 0.7); stroke-width: 1.2; }
+.s3 .bulb, .s3 .lantern { position: absolute; display: block; }
+.s3 .bulb {
+  width: 4.2vmin; height: 4.2vmin; margin: -2.1vmin 0 0 -2.1vmin; border-radius: 50%;
+  background: radial-gradient(circle, #fff8dc 0 14%, rgba(255, 205, 110, 0.8) 28%, rgba(255, 165, 60, 0) 70%);
+ 
+}
+.s3 .lantern { width: 0; height: 0; transform-origin: 50% 0; }
+.s3 .lantern::before { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: 3vmin; background: rgba(40, 28, 18, 0.7); }
+.s3 .lantern::after {
+  content: ""; position: absolute; left: -1.6vmin; top: 3vmin; width: 3.2vmin; height: 4.4vmin; border-radius: 40% 40% 45% 45%;
+  background: radial-gradient(ellipse at 50% 45%, #ffe9a8 0 25%, #f08a2e 70%, #9d3c18);
+  box-shadow: 0 0 3vmin 0.8vmin rgba(255, 170, 70, 0.55);
+}
+
+.s3 .daylight { opacity: 0; background: linear-gradient(#fff4d6, #f7d99c); }
+
+/* foliage curtains */
+.s3 .fol { position: absolute; top: 0; height: 100%; width: 40%; pointer-events: none; }
+.s3 .fol.l { left: -4%; }
+.s3 .fol.r { right: -4%; }
+.s3 .fol img { inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.s3 .fol.l img { object-position: 0 50%; }
+.s3 .fol.r img { object-position: 100% 50%; }
+.s3 .fol .dk { filter: brightness(0.5) saturate(0.7) hue-rotate(-10deg); }
+.s3 .fol .wm { opacity: 0; filter: brightness(1.15) sepia(0.35) saturate(1.1); }
+
+/* reduced-motion perched pair (the shell's live doves are off then) */
+.s3 .still { display: none; width: 7vmin; height: 7vmin; transform: translate(-50%, -85%); }
+.s3 .still { left: var(--dx); top: var(--dy); }
+@media (prefers-reduced-motion: reduce) { .s3 .still { display: block; } }
+
+/* card: left third on desktop, away from faces; own centering box so GSAP can animate the article's own transform */
+.s3 .cardbox {
+  position: absolute; left: 4%; top: 14%; width: 44%; bottom: 13%; display: flex; align-items: center; justify-content: center; pointer-events: none;
+}
+.s3 .cardbox > article {
+  position: relative; left: auto; top: auto; transform: none; width: 100%; opacity: 1; pointer-events: auto; color: #f6e8c4;
+  text-shadow: 0 1px 12px rgba(8, 10, 40, 0.8);
+}
+.s3 .cardbox > article h1 { color: #f1d9a0; }
+.s3 .cardbox > article a { color: #f1d9a0; }
+.s3 .cardbox > article::before {
+  content: ""; position: absolute; inset: -8% -10%; z-index: -1; border-radius: 40%; background: radial-gradient(closest-side, rgba(10, 12, 44, 0.6), rgba(10, 12, 44, 0));
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .s3 .strings { height: 21%; }
+  .s3 .glow img { left: -40%; top: -10%; width: 180%; }
+  .s3 .stage { height: 34%; bottom: 14%; }
+  .s3 .slot { width: 34%; }
+  .s3 .slot.jatin { left: 12%; }
+  .s3 .slot.arushi { left: 54%; }
+  .s3 .cardbox { left: 6%; right: 6%; width: auto; top: 20%; bottom: 50%; }
+  .s3 .cardbox > article h1 { font-size: clamp(44px, 7svh, 64px); margin: 0.05em 0; }
+  .s3 .cardbox > article { font-size: 0.92em; line-height: 1.25; }
+  .s3 .fol { width: 55%; }
+  .s3 .still { left: var(--mx); top: var(--my); }
+}
+
+.s3 .cardbox > article .actions a { background: rgba(10, 12, 44, 0.6); border: 1px solid #d9b46a; color: #f6e8c4; }

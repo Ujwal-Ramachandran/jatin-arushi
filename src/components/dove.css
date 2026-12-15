@@ -1,0 +1,15 @@
+.flock { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; --dw: clamp(56px, 9vw, 120px); }
+.dove { position: absolute; left: 0; top: 0; width: var(--dw); height: var(--dw); margin: calc(var(--dw) / -2) 0 0 calc(var(--dw) / -2); will-change: transform; }
+.dove .flip, .dove .hop, .dove .breathe { position: absolute; inset: 0; }
+.dove .hop { transform-origin: 50% 100%; }
+.dove img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
+.dove[data-f="0"] .f0, .dove[data-f="1"] .f1, .dove[data-f="2"] .f2, .dove[data-f="3"] .f3,
+.dove[data-f="g"] .gl, .dove[data-f="p"] .pe { opacity: 1; }
+/* ambient life, independent of scroll: float while flying, breathe + head tilt while perched */
+.dove .breathe { animation: dv-float 2.4s ease-in-out infinite; }
+.db .breathe { animation-delay: -1.1s; animation-duration: 2.9s; }
+.dove[data-mode="perch"] .breathe { transform-origin: 50% 90%; animation: dv-breathe 3.2s ease-in-out infinite; }
+.dove.db[data-mode="perch"] .breathe { animation-delay: -1.4s; animation-duration: 3.7s; }
+@keyframes dv-float { 50% { transform: translateY(-5px) rotate(1.5deg); } }
+@keyframes dv-breathe { 0%, 100% { transform: scale(1) rotate(0); } 40% { transform: scale(1.03, 1.04) rotate(-2deg); } 70% { transform: scale(1.02) rotate(2.5deg); } }
+@media (prefers-reduced-motion: reduce) { .flock { display: none; } }

@@ -4,8 +4,8 @@
 .s4 .sh-rose { width: 100%; height: 100%; pointer-events: none; }
 .s4 .sh-stage { --h: 36vh; }
 .s4 .sh-path {
-  position: absolute; left: 4%; bottom: 0; width: 92%; height: 52%;
-  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+  position: absolute; left: 15%; bottom: 0; width: 70%; height: 46%;
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); opacity: 0.8;
   background:
     radial-gradient(ellipse 7px 3.5px at 25% 35%, #e0546a 55%, transparent 60%) 0 0 / 34px 20px,
     radial-gradient(ellipse 6px 3px at 70% 70%, #c42a47 55%, transparent 60%) 0 0 / 27px 17px,
@@ -24,9 +24,9 @@
 .s4 .sh-jatin .sh-pose:first-child { visibility: hidden; }
 .s4 .sh-jatin .sh-pose:last-child { visibility: visible; } /* still = hands folded */
 .s4 .sh-arushi .sh-pose:first-child { visibility: visible; }
-.s4 .sh-fol { top: 0; height: 100%; width: auto; max-width: 48%; object-fit: contain; will-change: transform; }
-.s4 .sh-fl { left: -4%; object-position: 0 50%; }
-.s4 .sh-fr { right: -4%; object-position: 100% 50%; }
+.s4 .sh-fol { top: 0; height: 100%; width: 50%; object-fit: contain; object-position: 50% 0; will-change: transform; }
+.s4 .sh-fl { left: -50%; }
+.s4 .sh-fr { right: -50%; }
 .s4 .sh-still { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .s4 .sh-still { display: block; }
@@ -45,11 +45,12 @@
 .s4 .sh-card .actions { display: flex; gap: 14px; justify-content: center; margin-top: 12px; }
 .s4 .sh-card a { color: #8a2a2a; }
 @media (max-aspect-ratio: 4/5) {
-  .s4 .sh-stage { --h: 29vh; }
-  .s4 .sh-arushi { left: 40%; bottom: 52%; } .s4 .sh-jatin { left: 60%; bottom: 52%; }
-  .s4 .sh-path { height: 44%; bottom: 40%; }
-  .s4 .sh-diya { bottom-margin: 0; }
-  .s4 .sh-card { left: 5%; top: auto; bottom: 3%; translate: none; width: 90%; padding: 14px 16px; font-size: 13px; }
-  .s4 .sh-card h1 { font-size: 52px; }
-  .s4 .sh-sd { top: 12%; } .s4 .sh-sd1 { left: 32%; } .s4 .sh-sd2 { left: 60%; }
+  .s4 .sh-fol { width: 75%; } .s4 .sh-fl { left: -75%; } .s4 .sh-fr { right: -75%; }
+  .s4 .sh-stage { --h: 28vh; }
+  .s4 .sh-arushi { left: 40%; bottom: 19%; } .s4 .sh-jatin { left: 60%; bottom: 19%; }
+  .s4 .sh-path { left: 5%; width: 90%; height: 26%; bottom: 0; }
+  .s4 .sh-card { left: 5%; top: 3%; bottom: auto; translate: none; width: 90%; padding: 12px 16px; font-size: 13px; }
+  .s4 .sh-card h1 { font-size: 46px; margin: 0; }
+  .s4 .sh-card .actions { margin-top: 8px; }
+  .s4 .sh-sd { top: 62%; } .s4 .sh-sd1 { left: 36%; } .s4 .sh-sd2 { left: 58%; }
 }
