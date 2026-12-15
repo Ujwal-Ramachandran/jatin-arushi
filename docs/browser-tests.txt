@@ -1,0 +1,30 @@
+PASS silent before interaction
+position 173
+PASS play advances
+PASS audio after click
+PASS speed
+PASS keyboard stops playback
+PASS mute
+PASS touch stops playback
+PASS wheel stops playback
+PASS navigate 2
+Friday, 22 January 2027 · 11:30 pm – Saturday, 23 January 2027 2:30 am (America/Vancouver)
+PASS date rollover
+PASS ics 2
+PASS directions URL
+PASS navigate 3
+Saturday, 23 January 2027 · 6:00 am onwards (America/Vancouver)
+PASS ics 3
+PASS directions URL
+PASS navigate 4
+Saturday, 23 January 2027 · 9:30 pm – Sunday, 24 January 2027 3:00 am (America/Vancouver)
+PASS ics 4
+PASS directions URL
+PASS navigate 5
+PASS clock ticks
+PASS autoplay finishes
+PASS half speed replay
+PASS navigate 1
+PASS reduced motion
+PASS countdown clamps
+PASS no uncaught errors

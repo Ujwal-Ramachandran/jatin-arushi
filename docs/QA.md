@@ -1,0 +1,11 @@
+# Release checks
+
+The production build ran with TypeScript strict mode and Vite. Playwright used headless Chromium with the production preview. The browser test log records the checks that passed. Visual review covered the six chapters at 360×740, 390×844, 430×932 and 1440×900. An orientation change was exercised before switching to reduced motion. The script also simulated a date beyond the countdown deadline. Calendar checks downloaded the files and inspected their UTC start, end-field presence and CRLF termination. Direction checks inspected decoded venue URLs. No invitations were sent.
+
+Lighthouse 12 mobile simulation measured 93 performance and 100 accessibility, LCP 2.8 seconds and CLS 0.00005778. Scores vary by device. The exact zero shift target was missed. See lighthouse.json. No sustained 60 fps measurement was made on a physical Android phone. Safari, Firefox, physical touch devices, screen readers, actual calendar app imports, map pin accuracy, speaker output, live deployment and social network previews were not verified.
+
+## Artistic and motion limits
+
+- The characters use painted pose changes plus animated regions for the Delhi lean, reaching hand, raised arms and folded greeting. The bride walks with painted step swaps. The cutouts are not complete joint-by-joint puppets. There is no separate full facial expression library, continuous elbow and finger motion, independent hair and fabric simulation or alternate blink cycle.
+- The two persistent birds use a shared profile and separate wings plus perched artwork. Feet, tail, head and additional camera angles are not separately rigged. Perch contact is approximate. The mobile rail uses chapter dots and a vertical label. The daytime and evening gardens share the same base. Some buildings, landscape, flowers, ground and props are grouped in the painted plates. The brass lamp glow affects the whole lamp. Petals and light points are procedural accents. Location paintings are stylized, not verified replicas.
+- The continuous scroll range uses one pinned stage and normalized chapter timing. Reading windows keep the copy visible while animation continues. The foliage sweep masks the scene change. Rapid jumping on a slow connection may reveal artwork as it loads. The placeholder score is synthesized.

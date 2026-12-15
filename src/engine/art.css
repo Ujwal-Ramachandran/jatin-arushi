@@ -1,0 +1,3 @@
+.layer { position: absolute; inset: -6%; display: block; will-change: transform; }
+.layer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art { position: absolute; display: block; }
