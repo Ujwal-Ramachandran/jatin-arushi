@@ -35,36 +35,12 @@ button {
   outline-offset: 2px;
 }
 
-/* film: one pinned viewport, scenes stacked */
+/* film: one pinned viewport holding the one world */
 main {
   position: relative;
   height: 100svh;
   overflow: hidden;
   background: var(--paper);
-}
-main > section {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 50% 30%, #fffaf0, var(--paper-2));
-}
-
-/* reduced motion: normal document flow, each scene's static state */
-.reduced main {
-  height: auto;
-  overflow: visible;
-  display: flex;
-  flex-direction: column;
-}
-.reduced main > section {
-  position: relative;
-  flex: none;
-  height: 100svh;
-  min-height: 560px;
-}
-.reduced .flock {
-  display: none;
 }
 
 /* card copy (scenes position the <article> themselves) */

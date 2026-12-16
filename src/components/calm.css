@@ -1,0 +1,12 @@
+.calm { background: var(--paper); }
+.calm-top { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14svh 24px 40px; background: radial-gradient(ellipse at 50% 30%, #fffaf0, var(--paper-2)); }
+.calm-note { margin: 1.4em 0 0; max-width: 22em; font: italic 600 clamp(17px, 2.4svh, 22px) / 1.3 var(--serif); color: var(--olive); }
+.calm-top .play::after { display: none; }
+.calm-ch { margin-bottom: 8px; }
+.calm-still { position: relative; overflow: hidden; height: 70svh; min-height: 360px; isolation: isolate; background: var(--paper-2); }
+.calm-char { position: absolute; bottom: 0; height: 82%; transform: translateX(-50%); }
+.calm-char .art { position: static; height: 100%; width: auto; }
+.calm-prop { left: 50%; top: 50%; height: 80%; width: auto; transform: translate(-50%, -50%); }
+.calm-prop.blessings-branch { top: 30%; width: 100%; height: auto; }
+.calm-dove { width: clamp(48px, 8vw, 96px); height: auto; left: 12%; top: 18%; }
+.calm-copy { padding: 36px 24px 56px; max-width: 34em; margin: 0 auto; }

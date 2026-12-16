@@ -1,0 +1,5 @@
+/* One world, always rendered: nothing in it is ever display:none / visibility-toggled. Changes are camera moves or slow opacity blends. */
+.world { position: absolute; inset: 0; overflow: hidden; background: #f6ead2; contain: strict; }
+.sky-plane, .globe-plane, .far-plane { position: absolute; inset: 0; }
+.plane { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.plane > *, .plane .w-el { position: absolute; }

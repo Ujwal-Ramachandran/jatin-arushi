@@ -3,3 +3,10 @@ dist/
 .env*
 .vercel/
 *.log
+shots/check/
+recordings/
+shots/cast/
+shots/doves/
+shots/doves2/
+shots/me/
+shots/world/

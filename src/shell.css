@@ -75,10 +75,10 @@ footer,
 .play::after {
   content: "";
   position: absolute;
-  inset: -2px;
+  inset: -8px;
   border-radius: 50%;
   border: 2px solid var(--gold);
-  animation: pulse 2.4s ease-out infinite;
+  opacity: 0.45;
 }
 .play svg {
   width: 36px;
@@ -91,16 +91,6 @@ footer,
   letter-spacing: 0.26em;
   text-transform: uppercase;
   margin-left: 0.26em;
-}
-@keyframes pulse {
-  from {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  to {
-    transform: scale(1.45);
-    opacity: 0;
-  }
 }
 .cue {
   position: absolute;
@@ -121,7 +111,7 @@ footer,
   height: 30px;
   background: linear-gradient(var(--gold), transparent);
   transform-origin: top;
-  animation: cue 1.8s ease-in-out infinite;
+  animation: cue 3.2s ease-in-out infinite;
 }
 .cue i::after {
   content: "";
@@ -137,10 +127,10 @@ footer,
 @keyframes cue {
   0%,
   100% {
-    transform: translateY(0) scaleY(0.6);
+    transform: translateY(0);
   }
   50% {
-    transform: translateY(8px) scaleY(1);
+    transform: translateY(8px);
   }
 }
 .flock {
@@ -148,19 +138,6 @@ footer,
   inset: 0;
   z-index: 6;
   pointer-events: none;
-}
-.reduced .landing {
-  position: relative;
-  order: -1;
-  inset: auto;
-  pointer-events: auto;
-  min-height: 60svh;
-  padding: 12svh 24px 40px;
-  background: radial-gradient(ellipse at 50% 30%, #fffaf0, var(--paper-2));
-}
-.reduced .play,
-.reduced .cue {
-  display: none;
 }
 
 /* ---------- round index ---------- */
@@ -375,7 +352,6 @@ footer .music[aria-pressed="false"] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .play::after,
   .cue i {
     animation: none;
   }

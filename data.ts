@@ -33,7 +33,7 @@ export const events: EventInfo[] = [
 ];
 export const config = {
   labels: ["Two Skies", "Delhi", ...events.map((e) => e.title), "Blessings"],
-  seconds: [10, 13, 15, 15, 16, 9],
+  seconds: [12, 13, 14, 15, 16, 10],
   speeds: [0.5, 1, 2],
   music: "./melody.mp3",
   rsvp: false,

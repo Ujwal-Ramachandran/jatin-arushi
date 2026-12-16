@@ -7,9 +7,11 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "node test.mjs",
+    "dev": "vite",
     "build": "tsc && vite build --base=./",
-    "dev": "vite"
+    "pretest": "npm run build",
+    "test": "node tests/flicker.mjs --selfcheck && node tests/flicker.mjs --width 390 --height 844 --fps 30 && node tests/flicker.mjs --width 1440 --height 900 --fps 30 && node test.mjs",
+    "record": "node tools/record.mjs"
   },
   "keywords": [],
   "author": "",

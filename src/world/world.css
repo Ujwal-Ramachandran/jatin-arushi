@@ -1,0 +1,70 @@
+/* World layers. Only transforms/opacity are animated; filters here are static (rasterised once). */
+.w-pic { position: absolute; inset: 0; display: block; }
+.w-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.w-ntimg { opacity: 0; }
+.w-pic.w-nt img, img.w-nt { filter: brightness(0.52) saturate(1.1) sepia(0.7) hue-rotate(195deg); }
+
+/* sky */
+.w-clouds { will-change: transform; }
+.w-dusk { position: absolute; inset: 0; opacity: 0; background: linear-gradient(to top, #ffb36b 0%, #f08a7a 28%, #b27aa6 58%, #5a5594 100%); }
+.w-nightsky { opacity: 0; }
+
+/* globe */
+.w-globewrap { position: absolute; inset: 0; opacity: 0; }
+.w-globe { position: absolute; left: 0; top: 0; will-change: transform; }
+.w-globe > img, .w-arcs { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.w-arcs { overflow: visible; filter: drop-shadow(0 0 3px rgba(255, 220, 140, 0.8)); }
+.w-city { position: absolute; left: 0; top: 0; width: 150px; border: 3px solid #f6ead2; border-radius: 10px; box-shadow: 0 4px 14px rgba(60, 40, 20, 0.35); opacity: 0; will-change: transform; }
+@media (max-aspect-ratio: 4/5) { .w-city { width: 104px; } }
+
+/* far backdrops: every edge feathered so no rectangle shows against the sky */
+.w-far {
+  position: absolute; inset: 0; opacity: 0; will-change: transform, opacity;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft, 22%)), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft, 22%)), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.w-far-delhi { --ft: 10%; }
+.w-far-shaadi { --ft: 10%; }
+.w-far-haldi, .w-far-grove, .w-far-blessings { --ft: 26%; }
+.w-far-delhi, .w-far-shaadi { --fp: 60%; }
+.w-far-grove img { transform: scaleX(-1); }
+.w-warm { position: absolute; inset: 0; opacity: 0; background: linear-gradient(to top, rgba(255, 140, 80, 0.4), rgba(255, 120, 130, 0.18) 55%, rgba(255, 120, 130, 0) 100%); }
+.w-orb { position: absolute; left: 0; top: 0; border-radius: 50%; opacity: 0; will-change: transform; }
+.w-sun, .w-sunb { width: 34vmin; height: 34vmin; background: radial-gradient(circle, #fff7da 0 24%, #ffd98a 34%, rgba(255, 184, 100, 0.55) 52%, rgba(255, 160, 90, 0) 70%); }
+.w-moon { width: 24vmin; height: 24vmin; background: radial-gradient(circle, #f1efe2 0 36%, #dfe5f4 42%, rgba(205, 218, 255, 0.35) 52%, rgba(190, 208, 255, 0) 70%); }
+
+/* mid panels: 100vw x 100vh centred on their anchor; only the left edge feathers (the earlier neighbour stays opaque beneath) */
+.w-panel { width: 100vw; height: 100vh; transform: translate(-50%, -50%); position: absolute; }
+.w-panel:not(.w-fgframe) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--f, 0%)), linear-gradient(to left, transparent 0, #000 var(--fr, 0%));
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--f, 0%)), linear-gradient(to left, transparent 0, #000 var(--fr, 0%));
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.w-fgframe { pointer-events: none; opacity: 0; }
+.w-fgframe .w-pic { inset: -7.5%; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%); }
+.w-flip .w-pic img { transform: scaleX(-1); }
+
+/* props */
+.w-prop { position: absolute; }
+.w-prop img { display: block; width: 100%; height: auto; }
+.w-prop img.w-ntimg { position: absolute; left: 0; top: 0; }
+.w-rail { width: 112vw; -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); }
+.w-bed { width: 66vw; }
+.w-cage { height: min(40vh, 80vw); width: calc(min(40vh, 80vw) * 0.75); }
+.w-cage img { height: 100%; width: 100%; }
+.w-branch { width: 100vw; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8%, #000 88%, transparent 100%), linear-gradient(to left, transparent 0, #000 4%); mask-image: linear-gradient(to bottom, transparent 0, #000 8%, #000 88%, transparent 100%), linear-gradient(to left, transparent 0, #000 4%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.w-tree { width: 26vw; }
+.w-tree-right { transform-origin: 100% 0; }
+@media (max-aspect-ratio: 4/5) {
+  .w-far { transform-origin: 50% 90%; }
+  /* phone far art is a bottom-anchored strip whose painted sky starts hard at 50% of the height */
+  .w-far {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 50.5%, rgba(0,0,0,0.12) 54%, rgba(0,0,0,0.45) 58%, #000 var(--fp, 66%)), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, transparent 50.5%, rgba(0,0,0,0.12) 54%, rgba(0,0,0,0.45) 58%, #000 var(--fp, 66%)), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+  }
+  .w-rail { width: 170vw; }
+  .w-bed { width: 100vw; }
+  .w-branch { width: 150vw; }
+  .w-tree { width: 50vw; }
+}

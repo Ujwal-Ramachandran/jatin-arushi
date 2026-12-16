@@ -1,0 +1,63 @@
+/* Characters on the stage plane + the screen-space copy. Nothing here ever flashes: all opacity changes are driven slowly from Cast.tsx. */
+.cw { position: absolute; width: 0; height: 0; }
+.cw .fig { position: absolute; left: 0; bottom: calc(var(--h) * -0.025); height: var(--h); aspect-ratio: var(--r); transform: translateX(-50%); }
+.cw .bob, .cw .lean, .cw .breathe { position: absolute; inset: 0; transform-origin: 50% 100%; will-change: transform; }
+.cw .fig img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+.cw .seat .bob, .cw .seat .lean, .cw .seat .breathe { transform-origin: 50% 94%; }
+.cw .over { opacity: 0; }
+.cw .turm { position: absolute; left: 21%; top: 12%; width: 13%; aspect-ratio: 1; opacity: 0; mix-blend-mode: multiply; pointer-events: none; }
+.cw .turm img { opacity: 0.55; }
+
+.cw-delhi { --h: 46vh; --r: 1.3886; }
+.cw-haldi { --h: 46vh; --r: 1.4842; }
+.cw-sj { --h: 50vh; --r: 0.8385; margin-left: 0; }
+.cw-sa { --h: 50vh; --r: 0.9777; }
+.cw-sb { --h: 54vh; --r: 0.6514; }
+.cw-sg { --h: 54vh; --r: 0.3568; }
+.cw-sa .fig, .cw-sj .fig { transform-origin: 50% 100%; }
+.cw-ground { opacity: 0; }
+
+@media (max-aspect-ratio: 4/5) {
+  .cw-delhi { --h: min(46vh, calc(98vw / 1.3886)); }
+  .cw-haldi { --h: min(46vh, calc(98vw / 1.4842)); }
+  .cw-sj { --h: min(40vh, 52vw); margin-left: -9vw; }
+  .cw-sa { --h: min(40vh, 52vw); margin-left: 9vw; }
+  .cw-sb { --h: 40vh; }
+  .cw-sg { --h: 40vh; }
+}
+
+/* ---- copy (screen overlay above the world) ---- */
+.cp { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+.cp-b { position: absolute; opacity: 0; text-align: center; color: var(--olive); will-change: opacity, transform; }
+.cp-b[inert] { visibility: hidden; }
+.cp-b > * { pointer-events: auto; }
+.cp-card, .cp-end { padding: clamp(14px, 2.4vh, 26px) clamp(16px, 2vw, 28px); border-radius: 18px;
+  background: radial-gradient(closest-side, rgb(255 246 228 / 0.94), rgb(255 246 228 / 0.86) 72%, rgb(255 246 228 / 0.55)); }
+.cp-card { top: 50%; width: min(26vw, 370px); margin-top: -26vh; }
+.cp-card h1 { font-size: clamp(54px, 8.5svh, 100px); }
+.cp-h { left: 3%; } .cp-s { right: 3%; } .cp-sh { right: 3%; }
+.cp-end { left: 50%; top: 34%; width: min(92vw, 560px); margin-left: calc(min(92vw, 560px) / -2); }
+.cp-end p { margin: 0.5em auto; max-width: 22em; }
+.cp-end em { display: block; margin: 0.6em 0 0.2em; }
+
+.cp-dl { left: 50%; top: 5%; width: min(92vw, 820px); margin-left: calc(min(92vw, 820px) / -2); color: #4a2a22;
+  padding: 1em 1em 0.8em; background: radial-gradient(closest-side, rgb(255 246 228 / 0.7), rgb(255 246 228 / 0.42) 72%, transparent); }
+.cp-names { margin: 0; font: 400 clamp(52px, 7vw, 112px) / 1.1 var(--script); --p: -10;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--p) * 1% - 10%), transparent calc(var(--p) * 1% + 10%));
+  mask-image: linear-gradient(90deg, #000 calc(var(--p) * 1% - 10%), transparent calc(var(--p) * 1% + 10%)); }
+.cp-rest { opacity: 0; }
+.cp-invite { margin: 0.5em auto 0; max-width: 30ch; font: 600 clamp(17px, 1.7vw, 26px) / 1.25 var(--serif); }
+.cp-date { margin: 0.6em 0 0; font: 400 clamp(12px, 1.1vw, 16px) var(--caps); letter-spacing: 0.12em; text-transform: uppercase; }
+
+@media (max-aspect-ratio: 4/5) {
+  .cp-card { left: 4%; right: auto; width: 92%; top: 3%; margin-top: 0; font-size: 14px; max-height: 60vh; overflow: hidden; padding: 12px 14px; }
+  .cp-card h1 { font-size: clamp(44px, 7svh, 64px); }
+  .cp-end { top: 30%; }
+  .cp-names { font-size: clamp(46px, 13.5vw, 90px); }
+  .cp-dl { top: 4%; }
+}
+@media (max-aspect-ratio: 4/5) {
+  .cp-end h1 { font-size: clamp(44px, 14vw, 64px); }
+  .cp-end .clock { gap: 0.7em; font-size: clamp(26px, 8.4vw, 36px); }
+  .cp-end .clock small { font-size: 9px; }
+}
