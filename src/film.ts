@@ -4,13 +4,13 @@ import inventory from "./images.json";
 export const lengthSec = 75;
 /** Seconds of extra playing time around these moments, so guests can read. The
  * story slows almost to a stop there while petals and light keep moving. */
-const holds: [number, number][] = [
+const holds: [number, number, number?][] = [
   [11.9, 1], // two birds take flight
   [24.9, 1.2], // they land in Delhi
   [29.4, 2.5], // the invitation
   [39.2, 4], // Haldi details
   [42.8, 0.8], // sun gives way to moon
-  [46.98, 1.4], // the ring
+  [46.68, 5.6, 0.5], // the ring exchange
   [52.6, 4.8], // Engagement details
   [56, 0.6], // morning
   [68.95, 3.5], // Wedding details
@@ -19,7 +19,7 @@ const ramp = 0.35;
 /** Playing time for a moment of the story. */
 export function playAt(t: number) {
   return holds.reduce(
-    (T, [at, len]) => T + len * ease(t, at - ramp, at + ramp),
+    (T, [at, len, r = ramp]) => T + len * ease(t, at - r, at + r),
     t,
   );
 }
@@ -147,7 +147,9 @@ export const quiet: {
   h: number;
   a: number;
 }[] = [];
-const layer = document.createElement("canvas");
+const layer = document.createElement("canvas"),
+  blurA = document.createElement("canvas"),
+  blurB = document.createElement("canvas");
 export function render(
   screen: CanvasRenderingContext2D,
   w: number,
@@ -435,7 +437,7 @@ export function render(
   // it sets on the left as the moon rises on the right. The moon stays over the
   // engagement, sets on the left, and the same sun rises again for the wedding.
   const orbLine = 0.6 * h,
-    orbTop = h * (tall ? 0.085 : 0.15),
+    orbTop = h * (tall ? 0.07 : 0.15),
     orbWide = w * (tall ? 0.42 : 0.34);
   const sunTurn = t < 48 ? -1.95 * E(40.2, 44.3) : 1.95 * (1 - E(54.4, 58.4)),
     moonTurn = t < 50 ? 1.95 * (1 - E(41.2, 45.2)) : -1.95 * E(53.5, 57.2);
@@ -756,7 +758,7 @@ export function render(
     .translate([x, gy])
     .scale(R)
     .rotate([-157 + 79.79 * f, -46 + 17.39 * f, 102 * (1 - f)]);
-  const F = (j: number) => ease(t, 15.02 + j * 0.54, 20.55 + j * 0.15);
+  const F = (_: number) => ease(t, 15.02, 20.6);
   const routePoint = (j: number, u: number) => {
     const [a, b] = proj(routes[j](u))!;
     return [a, b - R * 0.098 * sin(PI * u)];
@@ -1212,7 +1214,7 @@ export function render(
   }
   const ring = pulse(45.62, 46.06, 47.3, 47.85),
     // The hands show only while the couple is fully covered.
-    hands = pulse(45.98, 46.16, 47.12, 47.32);
+    hands = pulse(46, 46.14, 47.18, 47.34);
   const lanternY = 0.29 * h;
   function nightScene() {
     const rise = 1 - E(43, 46),
@@ -1310,7 +1312,7 @@ export function render(
       (1 + 0.05 * E(44.6, 47.2) - 0.154 * E(48, 51));
     const foot = 0.908 * h + v,
       px = x + (wide ? 0.13 * w : 0.018 * w * (1 - E(47.5, 50)));
-    const a = 1 + E(44.6, 45.4) + E(45.7, 46.1) + E(47.34, 47.98);
+    const a = 1 + E(44.6, 45.4) + E(46.08, 46.14) + E(47.34, 47.98);
     const p = E(48.12, 48.9);
     const dx = m * 0.063 * sin((t - 48.15) * 1.42) * p;
     shadow(px - 0.223 * W + dx, foot - 0.02 * W, 0.225 * W);
@@ -1355,80 +1357,155 @@ export function render(
     alpha(p, () => petals(12, s, "rose"));
   }
   function ringClose() {
-    // Close insert aligns the bride's extended hand with the ring held by Jatin.
+    if (ring <= 0) return;
+    // The lakeside behind them goes softly out of focus. Shrinking and
+    // enlarging the picture blurs it in every browser.
+    const soft = (q: HTMLCanvasElement, from: HTMLCanvasElement, k: number) => {
+      q.width = max(2, Math.round(screen.canvas.width / k));
+      q.height = max(2, Math.round(screen.canvas.height / k));
+      const g = q.getContext("2d")!;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(from, 0, 0, q.width, q.height);
+      return q;
+    };
+    soft(blurA, screen.canvas, 8);
+    soft(blurB, blurA, 30);
+    soft(blurA, blurB, 8);
     alpha(ring, () => {
-      const prog = E(46.12, 46.8),
-        away = E(46.86, 47.25),
-        size = tall ? 1.75 * w : max(0.78 * w, min(w * 1.16, h * 1.35)),
-        yy = h * 0.54;
-      fill("#180e29");
-      glow(x, yy, m * 0.83, "#ab6540", 0.66);
-      for (let i = 0; i < 41; i++) {
-        const gx = seed(i) * w,
-          gy = (seed(i + 77) + 0.015 * sin(s + i)) * h;
+      c.imageSmoothingQuality = "high";
+      c.drawImage(blurA, 0, 0, w, h);
+      c.fillStyle = "#1a0f2a8c";
+      c.fillRect(0, 0, w, h);
+      glow(x, h * 0.52, m * 0.9, "#c07a4a", 0.42);
+      for (let i = 0; i < 26; i++)
         glow(
-          gx,
-          gy,
-          m * (0.023 + 0.089 * seed(i + 19)),
-          "#ffe0a4",
-          0.125 + 0.075 * sin(i + s),
+          (seed(i) + 0.01 * sin(0.4 * s + i)) * w,
+          (seed(i + 77) * 0.9 + 0.015 * sin(0.5 * s + i)) * h,
+          m * (0.03 + 0.07 * seed(i + 19)),
+          "#ffdf9e",
+          0.2 + 0.05 * sin(i + s),
         );
-        alpha(0.065, () =>
-          point(gx, gy, m * (0.013 + 0.028 * seed(i + 19)), "#ffe0a4"),
-        );
-      }
-      // Hand pixels to screen: her ring finger sits a little right of centre.
-      const z = (size * 0.89) / 1005,
-        ox = x - (tall ? 800 : 740) * z,
-        oy = yy - 95 * z;
-      const hand = (n: string) =>
-        put("09/Detail/" + n, ox + 502.5 * z, oy, 1005 * z, 0, 0);
-      // The ring slides along the ring finger to its base, then he lets go.
-      const rx = mix(985, 762, prog),
-        ry = mix(52, 72, prog) + 6 * sin(PI * prog),
-        rw = 36,
-        rh = (rw * 420) / 235;
-      const band2 = (front: boolean) => {
-        c.save();
-        c.beginPath();
-        // Right rim passes in front of the finger, left rim behind it.
-        if (front) c.rect(ox + rx * z, oy - 200 * z, 200 * z, 500 * z);
-        else c.rect(ox + (rx - 200) * z, oy - 200 * z, 400 * z, 500 * z);
-        c.clip();
+      // Seconds of playing time since the hands appeared.
+      const r = playAt(t) - playAt(46.06),
+        at = (a: number, b: number) => ease(r, a, b);
+      // Hand pixels to screen, so that the ring lands near the middle.
+      const z = tall
+          ? (1.5 * w) / 1005
+          : max(0.74 * w, min(w, h * 1.25)) / 1005,
+        ox = x - (tall ? 815 : 770) * z,
+        oy = h * (tall ? 0.5 : 0.53) - 95 * z,
+        breath = 2.5 * sin(1.3 * s);
+      // He comes in from the right, steadies at her fingertip, slides the ring
+      // on, eases over the knuckle, settles it, opens his fingers and draws back.
+      const come = at(0.1, 1.5),
+        slide = 0.52 * at(1.75, 2.95) + 0.48 * at(2.85, 4.05),
+        open = at(4.25, 4.75),
+        leave = at(4.55, 6.3),
+        press = 3 * sin(PI * clamp((r - 1.75) / 2.4));
+      const herX = -36 * (1 - at(0, 1.4)),
+        herY = breath + press;
+      const rx = mix(1002, 766, slide) + 250 * (1 - come),
+        ry = mix(79, 75, slide) - 5 * sin(PI * slide) - 34 * (1 - come),
+        rh = 62;
+      const px = (u: number) => ox + (u + herX * come) * z,
+        py = (v: number) => oy + (v + herY) * z;
+      const her = (n: string) =>
+        put("09/Detail/" + n, px(502.5), py(0), 1005 * z, 0, 0);
+      const step = Math.round(5 * open),
+        hx = rx + 200 * leave + 14 * open,
+        hy = ry - 46 * leave - 4 * open;
+      const his = (n: string) =>
         put(
-          "09/Detail/Ring",
-          ox + rx * z,
-          oy + (ry - 4) * z,
-          rw * z,
-          rh * z,
-          0.55,
-          false,
-          0.1,
-        );
-        c.restore();
-      };
-      alpha(hands, () => {
-        band2(false);
-        hand("Arushi-ring-finger");
-        band2(true);
-        hand("Arushi-front");
-        if (prog < 0.02) band2(true);
-        put(
-          "09/Detail/Jatin-hand",
-          ox + (rx + 437 + 150 * away) * z,
-          oy + (ry - 120 - 40 * away) * z,
+          "09/Detail/Jatin-" + n + "-" + step,
+          px(hx - 17 + 443.5),
+          py(hy - 173),
           887 * z,
           0,
           0,
         );
-        glow(
-          ox + rx * z,
-          oy + (ry - rh * 0.5) * z,
-          size * 0.05,
-          "#fff8c6",
-          0.9 * E(46.75, 47) * (0.75 + 0.25 * sin(s * 2)),
+      const hoop = (front: boolean) => {
+        c.save();
+        c.beginPath();
+        // The near half of the ring crosses over her finger, the far half goes
+        // behind it.
+        if (front) c.rect(px(rx - 60), py(ry - 90), 60 * z, 200 * z);
+        else c.rect(px(rx - 60), py(ry - 90), 120 * z, 200 * z);
+        c.clip();
+        put(
+          "09/Detail/Ring",
+          px(rx),
+          py(ry + 0.44 * rh),
+          (rh * z * 235) / 420,
+          rh * z,
+          1,
+          false,
+          0.05 * (1 - slide),
         );
-      });
+        c.restore();
+      };
+      const cast = (on: boolean) => {
+        c.shadowColor = on ? "#3a120566" : "transparent";
+        // Shadows are measured in real pixels.
+        c.shadowBlur = on ? (14 * z * layer.width) / w : 0;
+        c.shadowOffsetY = on ? (5 * z * layer.width) / w : 0;
+      };
+      // Drawn on a sheet of their own, so they fade as one picture. The view
+      // leans in while the ring slides home.
+      if (hands <= 0) return;
+      layer.width = screen.canvas.width;
+      layer.height = screen.canvas.height;
+      const sheet = c,
+        lean = 1 + (tall ? 0.34 : 0.14) * (at(1.6, 4.3) - 0.45 * at(5, 6.5));
+      c = layer.getContext("2d")!;
+      c.setTransform(sheet.getTransform());
+      c.translate(x, h * 0.5);
+      c.scale(lean, lean);
+      c.translate(-x, -h * 0.5);
+      {
+        his("hold");
+        hoop(false);
+        cast(true);
+        her("Arushi-ring-finger");
+        cast(false);
+        // A thin shadow where the ring rests on her skin.
+        const on = clamp((968 - rx) / 30);
+        if (on > 0) {
+          c.strokeStyle = "#7a35145c";
+          c.lineWidth = 3 * z;
+          c.beginPath();
+          c.ellipse(
+            px(rx + 2),
+            py(ry),
+            13 * z,
+            14 * z * on,
+            0,
+            0.62 * PI,
+            1.38 * PI,
+          );
+          c.stroke();
+        }
+        hoop(true);
+        his("tips");
+        cast(true);
+        her("Arushi-front");
+        cast(false);
+        // The diamond catches the light once the ring is home.
+        const shine = at(4.7, 5.3),
+          dx = px(rx),
+          dy = py(ry - 0.47 * rh),
+          ray = 34 * z * (0.8 + 0.2 * sin(2.2 * s));
+        glow(dx, dy, 52 * z, "#fff3c4", 0.75 * shine);
+        alpha(shine, () => {
+          c.fillStyle = "#fffdf0";
+          for (const a of [0, PI / 2]) {
+            c.beginPath();
+            c.ellipse(dx, dy, ray, 1.5 * z, a, 0, 7);
+            c.fill();
+          }
+        });
+      }
+      c = sheet;
+      alpha(hands, () => c.drawImage(layer, 0, 0, w, h));
     });
   }
   function wedding() {
@@ -1737,15 +1814,15 @@ export function render(
   for (let j of [0, 1]) {
     const side = j ? 1 : -1,
       homeDist = m * (0.084 + 0.002 * cos(s * 0.77));
-    const depart = 10.01 + j * 0.51,
+    const depart = 10.6,
       leave = E(depart, depart + 1.67),
-      landAt = 24.17 + j * 0.21;
+      landAt = 24.25;
     const [gx, gy2] = birdPoint(j, F(j));
     const W =
       m * (0.105 - 0.014 * E(0, 4) + 0.043 * pulse(11.4, 14.35, 19.6, 20.69));
     const coastX = cx(j ? 0.674 : 0.326);
     const flyX = mix(coastX, cx(j ? 0.637 : 0.363), leave);
-    const flyY = mix(rail + 0.016 * railH, 0.182 * h + j * 0.06 * m, leave);
+    const flyY = mix(rail + 0.016 * railH, 0.19 * h, leave);
     const perched = m * (0.177 - 0.095 * reveal);
     const target = x + side * perched * 0.497;
     let a = 0,
@@ -1754,7 +1831,7 @@ export function render(
       kind = "Wingbeat",
       heading = side === -1,
       anchor = 0.64;
-    let frame = 1 + (Math.floor((1.15 * s + 0.14 * j) * 12) % 12);
+    let frame = 1 + (Math.floor((1.15 * s + 0.04 * j) * 12) % 12);
     const perch = (ww: number) => {
       kind = "Perch";
       frame = 1 + Math.round(7 * (0.5 - 0.5 * cos(s * 2.08 + j)));
@@ -1802,8 +1879,8 @@ export function render(
       b = railY;
       perch(perched);
     } else {
-      const start = 30.02 + j * 0.14,
-        finish = 72.26 + j * 0.24;
+      const start = 30.02,
+        finish = 72.3;
       // [arrive, leave, x, y, sits]. Phones keep the pair at the two edges, on
       // things that belong to the scene; laptops use the open space beside the
       // couple. They never pass in front of a person.
@@ -1857,15 +1934,7 @@ export function render(
             [54.3, 54.3, x + side * 0.4 * w, 0.27 * h],
             [55.4, 57.2, x + side * 0.13 * w, 0.36 * h],
             [59.6, 60.5, x + side * 0.33 * w, 0.143 * h],
-            j
-              ? [65.3, 69.6, ...roof(0.64, 0.145), true]
-              : [
-                  65.3,
-                  69.6,
-                  wMid - 0.247 * wW - 0.2 * 0.309 * wW,
-                  wGround - 0.77 * 0.309 * wW * 0.757,
-                  true,
-                ],
+            [65.3, 69.6, ...roof(j ? 0.7 : 0.3, 0.355), true],
           ]
         : [
             [31.6, 31.6, w * (j ? 0.42 : 0.3), 0.26 * h],
@@ -1892,7 +1961,12 @@ export function render(
       const n = stops.findIndex((v) => v[1] > t),
         B = stops[n],
         A = stops[n - 1];
-      const big = m * (tall ? 0.105 : 0.082);
+      // Small against the temple, as real birds would be.
+      const big = mix(
+        m * (tall ? 0.105 : 0.082),
+        m * (tall ? 0.066 : 0.05),
+        E(60.5, 65),
+      );
       width = mix(big, m * 0.158, E(69.7, 72.5));
       if (t >= B[0]) {
         a = B[2];

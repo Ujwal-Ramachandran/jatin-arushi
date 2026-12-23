@@ -1,6 +1,6 @@
 # Jatin & Arushi
 
-A scroll-driven animated wedding invitation. One film of about 94 seconds that plays by itself or follows the scroll, from Vancouver and Singapore to New Delhi, then Haldi, Engagement & Sangeet, the Wedding and a live countdown. React, TypeScript, Vite, canvas and d3-geo. Static site, no backend. Live at https://jatin-arushi.vercel.app/.
+A scroll-driven animated wedding invitation. One film of about 100 seconds that plays by itself or follows the scroll, from Vancouver and Singapore to New Delhi, then Haldi, Engagement & Sangeet, the Wedding and a live countdown. React, TypeScript, Vite, canvas and d3-geo. Static site, no backend. Live at https://jatin-arushi.vercel.app/.
 
 This is MVP 3. STORY.md says what each second must show; check every change against it. The character drawings are due to be replaced.
 
@@ -32,6 +32,7 @@ Every push to main redeploys on Vercel (preset Vite, build `npm run build`, outp
 - **Event details:** edit data.ts. The date and time line in each caption is in `captions` in main.tsx, and the family names are in main.tsx too.
 - **Swapping a picture:** keep the file name, size and transparent margins, and nothing else needs to change.
 - **Swapping a pose of a person:** also rebuild the in-between drawings (folders such as `08/Jatin/2-3/`), which bend one pose into the next so nobody is ever shown twice. The scripts are in tools/poses/ (Python with numpy, scipy, opencv and Pillow). The numbers in poses.py mark where the head, hands and hem are in each pose.
+- **Ring close-up:** tools/poses/ring.py builds the hand layers from Arushi-hand, Jatin-hand and Ring in public/paint/09/Detail. The timing is in `ringClose` in src/film.ts, in seconds.
 - **Timing:** `starts` and `blends` near the end of src/film.ts set when each scene begins. `holds` at the top sets where the story pauses for reading, and for how long.
 - **Birds:** the `stops` lists in src/film.ts, one for phones and one for laptops.
 - **Scenery:** draw wide pictures with `cover` (crops) or `band` (repeats), and pillars with `pillar`, so nothing is stretched.
