@@ -1,84 +1,69 @@
-export type EventInfo = {
-  title: string;
-  sub: string;
-  start: string;
-  end?: string;
-  venue: string;
-  address: string;
-};
-export const events: EventInfo[] = [
-  {
-    title: "Haldi",
-    sub: "Coloured in sunshine",
-    start: "2027-01-23T06:30:00Z",
-    end: "2027-01-23T09:30:00Z",
-    venue: "Lower Lawn, Hotel Samrat",
-    address: "Kautilya Marg, Chanakyapuri, New Delhi",
-  },
-  {
-    title: "Sangeet",
-    sub: "A night of rhythm and revelry",
-    start: "2027-01-23T13:00:00Z",
-    venue: "The Kautilya, Hotel Samrat",
-    address: "New Delhi",
-  },
-  {
-    title: "Shaadi",
-    sub: "The beginning of forever",
-    start: "2027-01-24T04:30:00Z",
-    end: "2027-01-24T10:00:00Z",
-    venue: "Lilly Pool Lawn, The Ashok",
-    address: "50-B Chanakyapuri, New Delhi",
-  },
-];
 export const config = {
-  labels: ["Two Skies", "Delhi", ...events.map((e) => e.title), "Blessings"],
-  seconds: [12, 13, 14, 15, 16, 10],
-  speeds: [0.5, 1, 2],
-  music: "./melody.mp3",
-  rsvp: false,
-  target: Date.parse("2027-01-22T18:30:00Z"),
   names: "Jatin & Arushi",
-  intro: [
-    "She flew in from Canada.",
-    "He flew in from Singapore.",
-    "Two doves set out for the same city.",
-  ],
-  invite: "Together with our families, we invite you to celebrate our wedding.",
-  blessing: "We look forward to your presence and blessings",
-  parents: [
-    "Rajesh Kumar and Sangeeta Gupta;",
-    "Shashi Bhushan and Bharti Goswami.",
-  ],
+  target: Date.parse("2027-01-23T00:00:00+05:30"),
 };
-export function timing(e: EventInfo, timeZone?: string) {
-  const date = (s: string) =>
-    new Date(s).toLocaleDateString("en-GB", {
-      timeZone,
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  const hour = (s: string) =>
-    new Date(s)
-      .toLocaleTimeString("en-US", {
-        timeZone,
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      })
-      .toLowerCase();
-  return [
-    date(e.start),
-    hour(e.start) +
-      (e.end
-        ? " – " +
-          (date(e.start) === date(e.end) ? "" : date(e.end) + " ") +
-          hour(e.end)
-        : " onwards"),
-  ];
+function event(
+  title: string,
+  day: number,
+  time: string,
+  venue: string,
+  address: string,
+  sub: string,
+) {
+  return {
+    title,
+    day,
+    start: "2027-01-" + day + "T" + time + ":00+05:30",
+    venue,
+    address,
+    sub,
+    end: undefined as string | undefined,
+  };
 }
+const area = "Chanakyapuri, New Delhi";
+export const events = [
+  event(
+    "Pre-wedding celebrations",
+    21,
+    "19:00",
+    "Le Diamond, MTNL Ground",
+    "Yamuna Vihar, Delhi 110053",
+    "7 pm · Bhaat Ceremony|8 pm · Mehendi & Sangeet|8 pm onwards · Dinner",
+  ),
+  event(
+    "Haldi",
+    23,
+    "12:00",
+    "Poolside Lawn, Hotel Samrat",
+    area,
+    "12 noon · Haldi Ceremony|1:30 pm onwards · Lunch",
+  ),
+  event(
+    "Engagement & Sangeet",
+    23,
+    "18:00",
+    "Kautilya Hall, Hotel Samrat",
+    area,
+    "6 pm · Sagai (Engagement)|7:30 pm onwards · Dinner|Sangeet celebrations to follow",
+  ),
+  event(
+    "Wedding",
+    24,
+    "10:00",
+    "Lily Pool Lawn, The Ashok Hotel",
+    area,
+    "10 am · Reception of the Baraat|11 am · Saptapadi (Wedding Rituals)|1 pm onwards · Wedding Lunch",
+  ),
+  event(
+    "Wedding Reception",
+    26,
+    "20:00",
+    "Railway Officers’ Club",
+    "Sarojini Nagar, New Delhi",
+    "8 pm onwards · Dinner",
+  ),
+];
+type EventInfo = (typeof events)[number];
 export function calendar(e: EventInfo) {
   const utc = (s: string) =>
     new Date(s).toISOString().replace(/[-:]/g, "").replace(".000", "");
@@ -89,11 +74,12 @@ export function calendar(e: EventInfo) {
     "VERSION:2.0",
     "PRODID:-//Jatin Arushi//Wedding//EN",
     "BEGIN:VEVENT",
-    "UID:" + e.title + "-202701@jatin-arushi.local",
+    "UID:" + e.title.replace(/[^a-z]/gi, "") + "-202701@jatin-arushi.local",
     "DTSTAMP:" + utc(new Date().toISOString()),
     "DTSTART:" + utc(e.start),
     ...(e.end ? ["DTEND:" + utc(e.end)] : []),
     "SUMMARY:" + escape(config.names + " | " + e.title),
+    "DESCRIPTION:" + escape(e.sub.split("|").join("\n")),
     "LOCATION:" + escape(e.venue + ", " + e.address),
     "END:VEVENT",
     "END:VCALENDAR",

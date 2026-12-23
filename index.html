@@ -2,28 +2,70 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Jatin &amp; Arushi · 23–24 January 2027</title>
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f7e3c6" />
+    <title>Jatin &amp; Arushi · 23–24 January 2027 · New Delhi</title>
     <meta
       name="description"
-      content="Join Jatin Gupta and Arushi Goswami for their wedding celebrations in New Delhi."
+      content="Together with our families, we invite you to celebrate our wedding in New Delhi."
     />
-    <meta property="og:image" content="./og.jpg" />
-    <meta property="og:title" content="Jatin &amp; Arushi | New Delhi" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://jatin-arushi.vercel.app/" />
+    <meta
+      property="og:title"
+      content="Jatin &amp; Arushi · 23–24 January 2027 · New Delhi"
+    />
+    <meta
+      property="og:description"
+      content="Together with our families, we invite you to celebrate our wedding."
+    />
+    <meta
+      property="og:image"
+      content="https://jatin-arushi.vercel.app/og.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./icon.png" />
     <style>
-      #boot { position: fixed; inset: 0; z-index: 100; background: #fff6e4; }
-      #boot img { width: 60px; position: absolute; left: calc(50% - 30px); top: calc(50% - 30px); animation: float 1.2s ease-in-out infinite alternate; }
-      @keyframes float { to { transform: translateY(-12px); } }
-      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      body {
+        margin: 0;
+        background: #fcf2df;
+      }
+      #loader {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        background: #fcf2df;
+        z-index: 99;
+        color: #743923;
+        font:
+          15px Georgia,
+          serif;
+        text-align: center;
+      }
+      #loader i {
+        font: italic 40px Georgia;
+        margin-bottom: 18px;
+      }
+      #loader progress {
+        accent-color: #9d5533;
+        width: 156px;
+        height: 5px;
+        margin: 18px auto;
+      }
     </style>
   </head>
-  <body style="margin: 0; background: #fff6e4">
-    <div id="root"></div>
-    <div id="boot" role="status" aria-live="polite">
-      <img alt="" src="./dove.webp" />
-      <span class="sr">Loading invitation</span>
+  <body>
+    <div id="loader" role="status">
+      <i>J &amp; A</i><span>Opening your invitation</span
+      ><progress max="1" value="0"></progress>
     </div>
+    <div id="app"></div>
     <script type="module" src="/main.tsx"></script>
   </body>
 </html>

@@ -74,12 +74,15 @@ export function selfCheck(fps = 30) {
 
 // ---------- capture ----------
 function findFfmpeg() {
+  if(process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
+  if(fs.existsSync("/usr/bin/ffmpeg"))return "/usr/bin/ffmpeg";
   const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "ms-playwright"), process.env.HOME && path.join(process.env.HOME, ".cache/ms-playwright")];
   for (const r of roots) {
     if (!r || !fs.existsSync(r)) continue;
     for (const d of fs.readdirSync(r).filter((d) => d.startsWith("ffmpeg-")).sort().reverse())
       for (const f of ["ffmpeg-win64.exe", "ffmpeg-linux", "ffmpeg-mac"]) if (fs.existsSync(path.join(r, d, f))) return path.join(r, d, f);
   }
+  if(fs.existsSync("/usr/bin/ffmpeg")) return "/usr/bin/ffmpeg";
   throw new Error("Playwright ffmpeg not found; run `npx playwright-core install ffmpeg`");
 }
 
@@ -112,17 +115,17 @@ export async function runFlicker({ width = 1440, height = 900, fps = 30, speed =
     const n = Math.floor((total / speed) * fps) + 1;
     if (video) {
       fs.mkdirSync(path.dirname(video), { recursive: true });
-      ff = spawn(findFfmpeg(), ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "pipe:0", "-c:v", "vp8", "-b:v", "4M", "-qmin", "0", "-qmax", "20", "-pix_fmt", "yuv420p", video], { stdio: ["pipe", "inherit", "inherit"] });
+      ff = spawn(findFfmpeg(), ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "pipe:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-threads", "3", "-pix_fmt", "yuv420p", video], { stdio: ["pipe", "inherit", "inherit"] });
       ff.on("close", (c) => { ffDone = c; });
       ff.stdin.on("error", () => {});
       ff.setMaxListeners(0);
       ff.stdin.setMaxListeners(0);
     }
-    const frames = [], pending = [];
+    const frames = [], pending = []; const session = await page.context().newCDPSession(page);
     for (let k = 0; k < n; k++) {
       const t = Math.min(total, (k / fps) * speed);
       await page.evaluate(([t, s]) => window.__film.frame(t, s), [t, k / fps]);
-      const buf = await page.screenshot({ type: "jpeg", quality: 80 });
+      const buf = Buffer.from((await session.send("Page.captureScreenshot",{format:"jpeg",quality:86,optimizeForSpeed:true})).data,"base64");
       pending.push(lab.evaluate(CELLS, buf.toString("base64")).then((c) => (frames[k] = c)));
       if (pending.length > 3) await pending.shift();
       if (ffDone !== undefined) throw new Error("ffmpeg exited early (code " + ffDone + ")");

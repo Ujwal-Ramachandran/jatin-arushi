@@ -1,40 +1,30 @@
 # Story
 
-The single source of truth for what the film must show. It overrides brief/ and any older docs. Check the finished site against every line below.
+What the film must show. Check the site against this after every change. Event details live in data.ts.
 
-Event details (names, dates, venues, times, parents) live in data.ts. Frame numbers refer to public/assets/v2 (see its README).
+One continuous 75-second film. It plays by itself or follows the scroll, forwards and backwards.
 
-## The film
-
-One continuous scroll. No hard cuts, no blank frames, no curtains or wipes. Every change is a camera move or a blend of at least 1 second. Everyone sees the full animated film; there is no reduced or calm version.
-
-| # | Beat | What the viewer must see |
+| Time | Scene | What the viewer sees |
 |---|---|---|
-| 1 | Home | "Jatin & Arushi", "23-24 January 2027 · New Delhi", a big Play button and a scroll cue over a soft, slowly drifting Delhi backdrop with two small doves. |
-| 2 | Two cities | Split screen. Left: Arushi in Vancouver (vancouver/). Right: Jatin in Singapore (singapore/). Both play together as you scroll, labelled "Vancouver" and "Singapore". Mobile: top and bottom. |
-| 3 | Take-off | Each dove lifts off its railing. The two panels shrink into rounded cards and the camera pulls back until a globe fills the screen, with the cards pinned on Vancouver and Singapore. |
-| 4 | Journey | Two white doves fly along curved arcs, one from each city, while the globe turns to centre India. India stands out in warm gold. The doves meet and land together on New Delhi. |
-| 5 | Delhi | The camera dives into Delhi and blends into story/000: the doves fly in over Birla Mandir and settle on the railing behind the couple on the bench. The invitation title appears. |
-| 6 | Haldi | The garden blends into the Haldi (story/058 onward): Arushi puts turmeric on Jatin's cheek, he laughs. Golden motes drift. Calendar and Directions buttons for Haldi. |
-| 7 | Dusk | Over the Haldi to Sangeet blend (story/119-131) the sun sinks along a semicircle arc on one side while the moon rises along it on the other. |
-| 8 | Sangeet | Night garden with lights (story/125 onward): they dance, her lehenga swirls. Golden motes drift. Calendar and Directions buttons for Sangeet. |
-| 9 | Dawn | Over the Sangeet to Wedding blend (story/194-200) the moon sets and the sun rises along the same arc. |
-| 10 | Wedding | Temple courtyard (story/198 onward): the bride walks to the groom, he folds his hands. Rose petals fall. Calendar and Directions buttons for the Wedding. |
-| 11 | Countdown | Jharokha balcony (story/273-284): the two doves land together on the ledge. Live HTML on top: "Every story needs its people. This one needs you.", a live countdown to the wedding, "We look forward to your presence and blessings", "With love," and both sets of parents' names. |
+| 0:00-0:03 | Invitation | Names, 23-24 January 2027, New Delhi, Play, two doves on a branch |
+| 0:03-0:10 | Two cities | Arushi walks in on the Vancouver shore, Jatin on the Singapore shore, water between them, one dove on each railing. On phones the camera pans from her to him |
+| 0:10-0:13 | Take-off | They look up. Her dove leaves first, then his |
+| 0:13-0:22 | Journey | A globe turns from the two cities to India. The doves follow curved routes. India is highlighted and fully visible, New Delhi is labelled from the ocean |
+| 0:22-0:30 | Delhi | The doves land on the bridge. The camera pulls back to Birla Mandir and the couple on the bench. They turn to each other. "We invite you to celebrate our wedding" |
+| 0:30-0:41 | Haldi | The camera moves along the garden. Arushi puts turmeric on his cheek, he laughs, marigolds rise, then the event details |
+| 0:41-0:44 | Dusk | The sun goes down on the left as the moon rises on the right |
+| 0:44-0:54 | Engagement & Sangeet | Lakeside at night. The ring, a close-up of the hands, then one full turn of a dance and the event details |
+| 0:54-0:57 | Dawn | The moon fades and the sun climbs out of the frame |
+| 0:57-1:10 | Wedding | Temple doorway, pull back to the courtyard and elephant, the couple walk forward, turn and greet with folded hands, rose petals, event details |
+| 1:10-1:15 | Countdown | Balcony at sunset, both doves together, live countdown, blessings and family names. This frame stays until the guest leaves |
 
-## Map rule
+## Rules
 
-The globe uses map/world-india-view.json only, with no extra boundary lines. India must include all of Jammu and Kashmir, Ladakh, Gilgit-Baltistan and Aksai Chin.
-
-## Controls
-
-- Play/Pause auto-scroll with speed 0.5x, 1x, 2x (like ujwal.fyi). Obvious on Home, then a small control bar.
-- A small round button at the side that expands into the index: Home, Two cities, Journey, Delhi, Haldi, Sangeet, Wedding, Countdown. Clicking jumps there smoothly.
-
-## Safety
-
-Nothing flashes more than 3 times a second (WCAG 2.3.1). The whole screen never jumps in brightness. Glows sway, sparkles drift, doves flap at no more than 3 wingbeats a second.
-
-## Copy
-
-No em dashes anywhere.
+- **People:** never two drawings of the same person at once. No see-through people except while a whole scene fades.
+- **Doves:** both appear in every scene, except the ring close-up. They do not cross the map of India, the sun, the moon or event text.
+- **Text:** petals keep clear of it. No faces or scenery behind it that make it hard to read.
+- **Map:** public/map/world-india-view.json only. All of Jammu and Kashmir, Ladakh, Gilgit-Baltistan and Aksai Chin are inside India.
+- **Safety:** never more than 3 flashes a second, and no sudden change in full-screen brightness.
+- **Controls:** Play and Pause, speed 0.5x, 1x and 2x, music, the round chapter menu, and Programme with all five events, each with calendar and directions.
+- **Loading:** nothing pops in or goes blank. If the next scene has not arrived, the film waits.
+- **Artwork:** do not lower image quality to save loading time.

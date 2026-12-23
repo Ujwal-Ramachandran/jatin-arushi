@@ -1,35 +1,52 @@
 # Jatin & Arushi
 
-A scroll-driven animated wedding invitation: a short film that plays as you scroll, from Vancouver and Singapore across a globe to New Delhi, then through Haldi, Sangeet and the Wedding to a live countdown. React + TypeScript + Vite, GSAP ScrollTrigger and Lenis. Static site, no backend, deployed on Vercel.
+A scroll-driven animated wedding invitation. One 75-second film that plays by itself or follows the scroll, from Vancouver and Singapore to New Delhi, then Haldi, Engagement & Sangeet, the Wedding and a live countdown. React, TypeScript, Vite, canvas and d3-geo. Static site, no backend. Live at https://jatin-arushi.vercel.app/.
 
-## Start here
+This is MVP 2. STORY.md says what each second must show; check every change against it.
 
-- **STORY.md**: what the film must show, beat by beat. It is the reference for checking the finished site and overrides brief/ and older docs.
-- **prompt.md**: the next set of changes to make. Give it to your coding agent as is.
-- **data.ts**: names, dates, venues, times, parents, calendar encoding and invitation copy. All event timestamps are UTC.
-- **public/assets/v2/**: the art for the current film (frames, stills, dove, map). Its README lists what each folder holds and the frame where each scene starts.
+## Run it
 
-## Status
+Node 22.12 or newer.
 
-The site in src/ is the previous build (one painted world with puppet characters). It is being replaced by a frame-scrubbed film made from the v2 frames, as described in STORY.md and prompt.md. The v2 frames are 390x844 placeholders; sharper art can replace them later with the same file names and no code changes.
+    npm ci
+    npm run dev      # local preview
+    npm run build    # type-check and build dist/
+
+Every push to main redeploys on Vercel (preset Vite, build `npm run build`, output `dist`).
+
+## Where things are
+
+| File | What it controls |
+| --- | --- |
+| data.ts | Events, venues, times, countdown target, calendar files |
+| main.tsx | Playback, scrolling, chapters, Programme, event captions, family names |
+| src/film.ts | Every scene: camera, timing, poses, doves, map, petals, loading order |
+| src/images.json | Size of every image. Entries with six numbers are trimmed: full width, full height, then x, y, w, h of the drawn part |
+| style.css | Text position and size, controls |
+| index.html | Page title and the preview shown when the link is shared (public/og.jpg) |
+| public/paint/ | The artwork, in layers. Folders 02 to 11 follow the scenes |
+| public/map/ | The only map source allowed |
+
+## Changing things
+
+- **Event details:** edit data.ts. The time shown in the caption is in main.tsx (`"12 noon", "6 pm", "10 am"`), and the family names are in main.tsx too.
+- **Swapping a picture:** keep the file name, size and transparent margins, and nothing else needs to change.
+- **Swapping a pose of a person:** also rebuild the in-between drawings (folders such as `08/Jatin/2-3/`), which bend one pose into the next so nobody is ever shown twice. The scripts are in tools/poses/ (Python with numpy, scipy, opencv and Pillow). The numbers in poses.py mark where the head, hands and hem are in each pose.
+- **Timing:** `starts` and `blends` near the end of src/film.ts set when each scene begins.
+- **Music:** replace public/melody.mp3. The current tune is a placeholder.
 
 ## Map
 
-The globe must use public/assets/v2/map/world-india-view.json only (Natural Earth, India point of view). India includes all of Jammu and Kashmir, Ladakh, Gilgit-Baltistan and Aksai Chin. Do not add any other world data or boundary lines.
+public/map/world-india-view.json is Natural Earth, India point of view. India includes all of Jammu and Kashmir, Ladakh, Gilgit-Baltistan and Aksai Chin. Do not use any other map data.
 
-## Develop
+## Tests
 
-Use Node 22.12+ or Node 24 and npm. Run npm ci, then npm run dev. npm run build does strict type checking and a static export. To preview the build run npx vite preview --port 4173 and open http://localhost:4173.
+Needs Chrome or Chromium and FFmpeg (set CHROME_PATH and FFMPEG_PATH if they are not found).
 
-npm test builds first, then runs the WCAG 2.3.1 flicker test (tests/flicker.mjs, the full film at 30 fps at 390x844 and 1440x900) and the interaction checks (test.mjs). npm run record writes recordings/film-390.webm and film-1440.webm. node tools/shoot.mjs 1440 900 0,12,30 saves screenshots at film times. Chromium is found automatically (PLAYWRIGHT_BROWSERS_PATH or CHROME_PATH override).
+- `npm test`: controls, links, chapters and the flicker test on the whole film at 390 x 844 and 1440 x 900. Also writes recordings/ and review/.
+- `node tools/dense.mjs frames 0.2 30 36`: saves a picture every 0.2 seconds from 0:30 to 0:36, for checking animation frame by frame.
+- `npm run offline`: builds Preview.html, one file that runs without a server.
 
-## Publish
+Flicker limit (WCAG 2.3.1): never more than 3 flashes a second, and no sudden change in full-screen brightness. The test does not cover saturated red, or real phones.
 
-Every push to main redeploys on Vercel (preset Vite, build npm run build, output dist). No environment variables are needed. For social previews, set og:image in index.html to the absolute HTTPS URL of og.jpg once the domain is final.
-
-## Notes
-
-- Keep the repo private: brief/ and references/ hold private reference portraits.
-- public/melody.mp3 is a placeholder loop; replace it with licensed audio if music is wanted.
-- legacy/ (once created) holds code and assets the new film no longer uses.
-- No em dashes in any site copy.
+Font and library licences are in notices/.

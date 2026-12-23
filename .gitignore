@@ -3,10 +3,10 @@ dist/
 .env*
 .vercel/
 *.log
-shots/check/
+*.zip
+Preview.html
 recordings/
-shots/cast/
-shots/doves/
-shots/doves2/
-shots/me/
-shots/world/
+review/
+frames/
+__pycache__/
+shots/
