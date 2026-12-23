@@ -13,7 +13,9 @@ import {
   warm,
   quiet,
   url,
-  lengthSec,
+  playSec,
+  playAt,
+  storyAt,
   clamp,
   mix,
 } from "./src/film";
@@ -27,7 +29,35 @@ const marks = [
     "Wedding",
     "Countdown",
   ],
-  times = [0, 5, 15, 24, 32, 45, 60, 75];
+  // Moments of the story, in scene time.
+  scenes = [0, 5, 15, 24, 32, 45, 60, 75],
+  times = scenes.map(playAt);
+// The narration. [from, to, where, words] in scene time; styles are in style.css.
+const tale: [number, number, string, string][] = [
+  [4.3, 9.1, "shore", "A million miles apart,\nyet somehow always aligned."],
+  [10.2, 13.1, "shore", "So two birds took flight,"],
+  [
+    14.1,
+    17.2,
+    "globe",
+    "over oceans and mountains,\nthrough daylight and stars,",
+  ],
+  [17.6, 20.9, "globe", "to meet at one place\nthey would both call home."],
+  [23.7, 26, "sky", "And in Delhi,\ntheir two paths became one."],
+  [41.9, 43.9, "dusk", "Then the sun made way for the moon,"],
+  [54.9, 57.3, "dusk", "And when the morning came,"],
+];
+const captions = [
+  {
+    line: "It all begins in gold.",
+    when: "Saturday, 23 January 2027 · 12 noon",
+  },
+  { line: "and a promise was made.", when: "Saturday, 23 January 2027 · 6 pm" },
+  { line: "forever began.", when: "Sunday, 24 January 2027 · 10 am" },
+];
+const mapLink = (e: (typeof events)[number]) =>
+  "https://www.google.com/maps/dir/?api=1&destination=" +
+  encodeURIComponent(e.venue + ", " + e.address);
 const paths = {
   play: "M6 3L21 12L6 21Z",
   pause: "M5 4H10V20H5ZM14 4H19V20H14Z",
@@ -38,6 +68,7 @@ const paths = {
   list: "M3 6h18M3 12h18M3 18h13",
   close: "M5 5l14 14M19 5L5 19",
   down: "M4 8l8 8 8-8",
+  pin: "M12 21C6 14 5 12 5 9a7 7 0 0 1 14 0c0 3-1 5-7 12ZM12 6.5a2.6 2.6 0 1 0 .01 0",
   cal: "M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H10M14 15H16",
 };
 function Icon({ id }: { id: keyof typeof paths }) {
@@ -93,14 +124,7 @@ function Programme() {
             <a href={calendar(e)} download={e.title + ".ics"}>
               Add to calendar
             </a>
-            <a
-              href={
-                "https://www.google.com/maps/dir/?api=1&destination=" +
-                encodeURIComponent(e.venue + ", " + e.address)
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={mapLink(e)} target="_blank" rel="noopener noreferrer">
               Directions ↗
             </a>
           </div>
@@ -136,27 +160,44 @@ function App() {
             <Icon id="down" />
           </div>
         </div>
-        <div className="copy" id="journey">
-          <h2>To India</h2>
-        </div>
+        {tale.map(([, , where, words], i) => (
+          <p className={"copy tale " + where} id={"tale" + i} key={i}>
+            {words}
+          </p>
+        ))}
         <div className="copy" id="delhi">
           <h2>Jatin &amp; Arushi</h2>
           <i>
-            We invite you to celebrate
+            Together with our families,
             <br />
-            our wedding
+            we invite you to celebrate our wedding
           </i>
         </div>
         {[1, 2, 3].map((i) => (
           <div className="copy event" key={i} id={"event" + i}>
+            <i>{captions[i - 1].line}</i>
             <h2>{events[i].title}</h2>
-            <div className="when">
-              {events[i].day} January 2027 ·{" "}
-              {["", "12 noon", "6 pm", "10 am"][i]}
-            </div>
+            <div className="when">{captions[i - 1].when}</div>
             <button className="venue" onClick={() => openProgramme(i)}>
-              {events[i].venue} <span>›</span>
+              {events[i].venue}
             </button>
+            <div className="acts">
+              <a
+                href={calendar(events[i])}
+                download={events[i].title + ".ics"}
+                onClick={() => play(false)}
+              >
+                <Icon id="cal" /> Add to calendar
+              </a>
+              <a
+                href={mapLink(events[i])}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => play(false)}
+              >
+                <Icon id="pin" /> Directions
+              </a>
+            </div>
           </div>
         ))}
         <div className="copy" id="end">
@@ -210,9 +251,18 @@ function App() {
         <button aria-label="Play" id="play" onClick={toggle}>
           <Icon id="play" />
         </button>
-        <button aria-label="Playback speed" id="speed" onClick={speedChange}>
-          1×
-        </button>
+        <label id="speed">
+          <input
+            type="range"
+            min="1"
+            max="3"
+            step="0.25"
+            defaultValue="1"
+            aria-label="Playback speed"
+            onInput={(e) => speedChange(+e.currentTarget.value)}
+          />
+          <output>1×</output>
+        </label>
         <button
           aria-label="Music"
           aria-pressed="true"
@@ -252,7 +302,7 @@ let t = 0,
   replayAt = 0,
   recorded = false;
 let jump: { to: number; start: number; swapped: boolean } | undefined;
-const total = lengthSec;
+const total = playSec;
 function size() {
   w = innerWidth;
   h = innerHeight;
@@ -263,11 +313,17 @@ function size() {
   document.documentElement.style.setProperty("--vh", h / 100 + "px");
   limit = document.documentElement.scrollHeight - h;
   quiet.length = 0;
-  for (const id of ["#delhi", "#event1", "#event2", "#event3"]) {
+  for (const id of [
+    "#delhi",
+    "#event1",
+    "#event2",
+    "#event3",
+    ...tale.map((_, i) => "#tale" + i),
+  ]) {
     // Measure the words, not the full-width block around them.
     const r = document.createRange();
     r.selectNodeContents($(id));
-    const boxes = [...$(id).children].map((el) => {
+    const boxes = [...$(id).childNodes].map((el) => {
       r.selectNodeContents(el);
       return r.getBoundingClientRect();
     });
@@ -315,24 +371,26 @@ function clock() {
     .join("");
 }
 function draw() {
-  let E = (a: number, b: number) => ease(t, a, b),
+  const at = storyAt(t);
+  let E = (a: number, b: number) => ease(at, a, b),
     vis = (a: number, b: number, d: number, e: number) =>
       E(a, b) * (1 - E(d, e));
   const text = [
-    vis(27.9, 28.91, 29.75, 30.45),
-    vis(36.5, 37.73, 40.1, 41.32),
-    vis(50.9, 51.7, 53.3, 54.1),
-    vis(65.22, 66.5, 69.46, 70.53),
+    vis(27.6, 28.6, 29.8, 30.4),
+    vis(36.7, 37.7, 40.1, 41),
+    vis(50.9, 51.7, 53.2, 53.9),
+    vis(65.6, 66.6, 69.3, 70.1),
+    ...tale.map(([a, b]) => vis(a, a + 0.7, b - 0.7, b)),
   ];
   text.forEach((a, i) => {
     if (quiet[i]) quiet[i].a = a;
   });
-  warm(t);
-  render(c, w, h, t, s);
+  warm(at);
+  render(c, w, h, at, s);
   show("#home", 1 - E(1.82, 3.4), -12);
   const bar = playing || started ? 1 : recorded ? E(1.12, 1.5) : E(0, 0.11);
   show("#start", 1 - bar);
-  show("#journey", vis(13.18, 14.43, 18.89, 20.31));
+  tale.forEach((_, i) => show("#tale" + i, text[i + 4]));
   show("#delhi", text[0], 9);
   show("#event1", text[1], 10);
   show("#event2", text[2], 10);
@@ -340,7 +398,7 @@ function draw() {
   show("#end", E(71.85, 73.29), 8);
   show("footer", bar);
   $("#progress").style.transform = "scaleX(" + t / total + ")";
-  let i = times.filter((k) => t >= (k === 75 ? 71.5 : k)).length - 1;
+  let i = scenes.filter((k) => at > (k === 75 ? 71.5 : k) - 0.002).length - 1;
   if (i !== chapter) {
     chapter = i;
     nav
@@ -352,18 +410,17 @@ function draw() {
   clock();
 }
 function controls() {
-  const id = playing ? "pause" : t >= 74.995 ? "replay" : "play";
+  const id = playing ? "pause" : t >= total - 0.005 ? "replay" : "play";
   $("#play").setAttribute("aria-label", id[0].toUpperCase() + id.slice(1));
   const p = $("#play path");
   p.setAttribute("d", paths[id]);
   p.setAttribute("fill", id === "replay" ? "none" : "currentColor");
   $("#music").setAttribute("aria-pressed", String(music));
   $("#music path").setAttribute("d", music ? paths.music : paths.silent);
-  $("#speed").innerText = speed + "×";
+  $("#speed output").textContent = speed + "×";
 }
 function sound() {
   if (music && playing) {
-    audio.playbackRate = speed;
     audio.play().catch(() => {});
   } else audio.pause();
 }
@@ -378,7 +435,6 @@ function play(on: boolean) {
 }
 function seek(to: number) {
   t = to;
-  s = to;
   scrollTo(0, (t / total) * limit);
   draw();
 }
@@ -393,16 +449,15 @@ function startFilm() {
 }
 function toggle() {
   if (!ready) return;
-  if (!playing && t >= 74.995) return startFilm();
+  if (!playing && t >= total - 0.005) return startFilm();
   frozen = false;
   cancel();
   play(!playing);
   draw();
 }
-function speedChange() {
-  speed = speed === 2 ? 0.5 : speed * 2;
+function speedChange(to: number) {
+  speed = to;
   controls();
-  sound();
 }
 function musicChange() {
   music = !music;
@@ -457,7 +512,7 @@ function stop() {
 document.addEventListener("pointerdown", (e) => {
   let el = e.target as Element;
   if (!el.closest("#menu,nav")) menu(false);
-  if (!el.closest("button,dialog,a")) stop();
+  if (!el.closest("button,dialog,a,label")) stop();
 });
 addEventListener(
   "wheel",
@@ -473,7 +528,13 @@ addEventListener(
   },
   { passive: false },
 );
-addEventListener("touchmove", stop, { passive: true });
+addEventListener(
+  "touchmove",
+  (e) => {
+    if (!(e.target as Element).closest("label,a")) stop();
+  },
+  { passive: true },
+);
 addEventListener(
   "scroll",
   () => {
@@ -509,8 +570,9 @@ document.addEventListener("visibilitychange", () => {
 // The furthest point whose pictures have arrived.
 const reach = () => {
   const to = loadedTo();
-  return to >= total ? total : to - 0.05;
+  return to >= 75 ? total : playAt(to) - 0.05;
 };
+let drawn = 0;
 function loop(now: number) {
   const dt = Math.min(0.15, (now - last) / 1000);
   last = now;
@@ -521,6 +583,7 @@ function loop(now: number) {
       seek(t);
       external = false;
     }
+    s += dt;
     if (jump) {
       let v = (now - jump.start) / 1200;
       $("#veil").style.opacity = String(
@@ -544,7 +607,6 @@ function loop(now: number) {
           edge = reach();
         waiting = next > edge;
         t = waiting ? Math.max(t, edge) : next;
-        s = t;
         if (t === total) play(false);
         draw();
       }
@@ -558,11 +620,11 @@ function loop(now: number) {
         if (t === 0) started = false;
         external = waiting;
       } else t = mix(t, dest, 1 - Math.exp(-dt * 14));
-      s = t;
       controls();
       draw();
-    } else if ((t < 0.01 || t >= total) && !schedule.open) {
-      s += dt;
+    } else if (!schedule.open && now - drawn > 24) {
+      // Standing still: petals, birds and light carry on.
+      drawn = now;
       draw();
     }
   }
@@ -601,6 +663,8 @@ Promise.all([
           get playing() {
             return playing;
           },
+          playAt,
+          storyAt,
           frame(a: number, b: number) {
             frozen = true;
             recorded = true;

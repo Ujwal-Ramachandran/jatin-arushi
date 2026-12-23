@@ -2,29 +2,35 @@
 
 What the film must show. Check the site against this after every change. Event details live in data.ts.
 
-One continuous 75-second film. It plays by itself or follows the scroll, forwards and backwards.
+One continuous film, about 94 seconds at normal speed. It plays by itself or follows the scroll, forwards and backwards. The times below are scene times: the numbers used in src/film.ts, before the reading pauses are added.
 
-| Time | Scene | What the viewer sees |
-|---|---|---|
-| 0:00-0:03 | Invitation | Names, 23-24 January 2027, New Delhi, Play, two doves on a branch |
-| 0:03-0:10 | Two cities | Arushi walks in on the Vancouver shore, Jatin on the Singapore shore, water between them, one dove on each railing. On phones the camera pans from her to him |
-| 0:10-0:13 | Take-off | They look up. Her dove leaves first, then his |
-| 0:13-0:22 | Journey | A globe turns from the two cities to India. The doves follow curved routes. India is highlighted and fully visible, New Delhi is labelled from the ocean |
-| 0:22-0:30 | Delhi | The doves land on the bridge. The camera pulls back to Birla Mandir and the couple on the bench. They turn to each other. "We invite you to celebrate our wedding" |
-| 0:30-0:41 | Haldi | The camera moves along the garden. Arushi puts turmeric on his cheek, he laughs, marigolds rise, then the event details |
-| 0:41-0:44 | Dusk | The sun goes down on the left as the moon rises on the right |
-| 0:44-0:54 | Engagement & Sangeet | Lakeside at night. The ring, a close-up of the hands, then one full turn of a dance and the event details |
-| 0:54-0:57 | Dawn | The moon fades and the sun climbs out of the frame |
-| 0:57-1:10 | Wedding | Temple doorway, pull back to the courtyard and elephant, the couple walk forward, turn and greet with folded hands, rose petals, event details |
-| 1:10-1:15 | Countdown | Balcony at sunset, both doves together, live countdown, blessings and family names. This frame stays until the guest leaves |
+| Scene time | Scene | What the viewer sees | Words |
+|---|---|---|---|
+| 0-3 | Invitation | Names, dates, Play, two doves on a branch | Together with our families |
+| 3-10 | Two cities | Arushi walks in on the Vancouver shore, Jatin on the Singapore shore, a dove on each railing | A million miles apart, yet somehow always aligned. |
+| 10-13 | Take-off | They look up. Her dove leaves first, then his | So two birds took flight, |
+| 13-22 | Journey | A globe turns from the two cities to India, fully visible | over oceans and mountains, through daylight and stars, / to meet at one place they would both call home. |
+| 22-26 | Landing | Both doves land on the bridge in Delhi | And in Delhi, their two paths became one. |
+| 26-30 | Delhi | Pull back to Birla Mandir and the couple on the bench. Laptop: peacock beside the bench. Phone: peacock walks along the bridge | Together with our families, we invite you to celebrate our wedding |
+| 30-41 | Haldi | Sun overhead. Turmeric on his cheek, he laughs, marigolds rise | It all begins in gold. |
+| 41-44 | Dusk | The same sun sets behind the hills on the left as the moon rises on the right | Then the sun made way for the moon, |
+| 44-54 | Engagement & Sangeet | Moon overhead. The ring goes on her ring finger, then one full turn of a dance | and a promise was made. |
+| 54-57 | Dawn | The moon sets on the left, the sun rises on the right | And when the morning came, |
+| 57-70 | Wedding | Sun overhead. Temple doorway, courtyard and elephant, the couple walk forward and greet | forever began. |
+| 70-75 | Countdown | Balcony, both doves together, live countdown, blessings, family names. Stays until the guest leaves | Every story needs its people. This one needs you. |
 
 ## Rules
 
-- **People:** never two drawings of the same person at once. No see-through people except while a whole scene fades.
-- **Doves:** both appear in every scene, except the ring close-up. They do not cross the map of India, the sun, the moon or event text.
-- **Text:** petals keep clear of it. No faces or scenery behind it that make it hard to read.
+- **Narration:** the lines read as one story from start to end. Keep them connected when changing any of them.
+- **Reading time:** event details stay up for at least 3 seconds, even at 2x speed.
+- **Every event** shows its line, name, date, venue, Add to calendar and Directions.
+- **Never frozen:** when the guest stops scrolling or presses Pause, petals, birds, lamps and water keep moving.
+- **True shapes:** nothing is stretched, on any screen. `node tools/shape.mjs` checks this.
+- **Phone and laptop are staged separately.** Laptop: words on the left, couple on the right, doves on the railing or roof. Phone: words on top, couple below, doves at the edges on flowers, lanterns, the elephant and the roof.
+- **Doves:** never in front of a person, the map of India, the sun, the moon or event text. Both appear in every scene except the ring close-up.
+- **People:** never two drawings of the same person at once.
 - **Map:** public/map/world-india-view.json only. All of Jammu and Kashmir, Ladakh, Gilgit-Baltistan and Aksai Chin are inside India.
 - **Safety:** never more than 3 flashes a second, and no sudden change in full-screen brightness.
-- **Controls:** Play and Pause, speed 0.5x, 1x and 2x, music, the round chapter menu, and Programme with all five events, each with calendar and directions.
+- **Controls:** Play and Pause, a speed slider from 1x to 3x, music, the round chapter menu, and Programme with all five events.
 - **Loading:** nothing pops in or goes blank. If the next scene has not arrived, the film waits.
 - **Artwork:** do not lower image quality to save loading time.

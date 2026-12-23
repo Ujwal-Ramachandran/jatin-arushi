@@ -13,7 +13,10 @@ for (const size of sizes.length ? sizes : ["1440x900", "390x844"]) {
   await p.goto(srv.url);
   await p.waitForFunction(() => window.__film?.ready);
   for (let t = +from; t <= +to + 1e-6; t += +step) {
-    await p.evaluate((t) => window.__film.frame(t, t), t);
+    await p.evaluate(
+      (t) => window.__film.frame(window.__film.playAt(t), t * 1.3 + 3),
+      t,
+    );
     await p.screenshot({
       path: `${out}/${width}-${t.toFixed(2).padStart(5, "0")}.jpg`,
       quality: 85,

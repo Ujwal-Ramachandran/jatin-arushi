@@ -1,8 +1,8 @@
 # Jatin & Arushi
 
-A scroll-driven animated wedding invitation. One 75-second film that plays by itself or follows the scroll, from Vancouver and Singapore to New Delhi, then Haldi, Engagement & Sangeet, the Wedding and a live countdown. React, TypeScript, Vite, canvas and d3-geo. Static site, no backend. Live at https://jatin-arushi.vercel.app/.
+A scroll-driven animated wedding invitation. One film of about 94 seconds that plays by itself or follows the scroll, from Vancouver and Singapore to New Delhi, then Haldi, Engagement & Sangeet, the Wedding and a live countdown. React, TypeScript, Vite, canvas and d3-geo. Static site, no backend. Live at https://jatin-arushi.vercel.app/.
 
-This is MVP 2. STORY.md says what each second must show; check every change against it.
+This is MVP 3. STORY.md says what each second must show; check every change against it. The character drawings are due to be replaced.
 
 ## Run it
 
@@ -19,7 +19,7 @@ Every push to main redeploys on Vercel (preset Vite, build `npm run build`, outp
 | File | What it controls |
 | --- | --- |
 | data.ts | Events, venues, times, countdown target, calendar files |
-| main.tsx | Playback, scrolling, chapters, Programme, event captions, family names |
+| main.tsx | Story lines (`tale` and `captions` at the top), playback, scrolling, chapters, Programme, family names |
 | src/film.ts | Every scene: camera, timing, poses, doves, map, petals, loading order |
 | src/images.json | Size of every image. Entries with six numbers are trimmed: full width, full height, then x, y, w, h of the drawn part |
 | style.css | Text position and size, controls |
@@ -29,10 +29,12 @@ Every push to main redeploys on Vercel (preset Vite, build `npm run build`, outp
 
 ## Changing things
 
-- **Event details:** edit data.ts. The time shown in the caption is in main.tsx (`"12 noon", "6 pm", "10 am"`), and the family names are in main.tsx too.
+- **Event details:** edit data.ts. The date and time line in each caption is in `captions` in main.tsx, and the family names are in main.tsx too.
 - **Swapping a picture:** keep the file name, size and transparent margins, and nothing else needs to change.
 - **Swapping a pose of a person:** also rebuild the in-between drawings (folders such as `08/Jatin/2-3/`), which bend one pose into the next so nobody is ever shown twice. The scripts are in tools/poses/ (Python with numpy, scipy, opencv and Pillow). The numbers in poses.py mark where the head, hands and hem are in each pose.
-- **Timing:** `starts` and `blends` near the end of src/film.ts set when each scene begins.
+- **Timing:** `starts` and `blends` near the end of src/film.ts set when each scene begins. `holds` at the top sets where the story pauses for reading, and for how long.
+- **Birds:** the `stops` lists in src/film.ts, one for phones and one for laptops.
+- **Scenery:** draw wide pictures with `cover` (crops) or `band` (repeats), and pillars with `pillar`, so nothing is stretched.
 - **Music:** replace public/melody.mp3. The current tune is a placeholder.
 
 ## Map
@@ -44,7 +46,8 @@ public/map/world-india-view.json is Natural Earth, India point of view. India in
 Needs Chrome or Chromium and FFmpeg (set CHROME_PATH and FFMPEG_PATH if they are not found).
 
 - `npm test`: controls, links, chapters and the flicker test on the whole film at 390 x 844 and 1440 x 900. Also writes recordings/ and review/.
-- `node tools/dense.mjs frames 0.2 30 36`: saves a picture every 0.2 seconds from 0:30 to 0:36, for checking animation frame by frame.
+- `node tools/dense.mjs frames 0.2 30 36`: saves a picture every 0.2 seconds of scene time 30 to 36, for checking animation frame by frame.
+- `node tools/shape.mjs`: fails if any picture is stretched, on seven screen sizes.
 - `npm run offline`: builds Preview.html, one file that runs without a server.
 
 Flicker limit (WCAG 2.3.1): never more than 3 flashes a second, and no sudden change in full-screen brightness. The test does not cover saturated red, or real phones.

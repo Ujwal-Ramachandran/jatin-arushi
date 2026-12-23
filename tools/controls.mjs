@@ -3,7 +3,6 @@ import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 const b = await launch(),
   srv = await serve({ built: true });
-const total = 75;
 async function test(width, height, offline = false) {
   const mobile = width < 500;
   const { page: p, errors } = await openFilm(
@@ -19,13 +18,13 @@ async function test(width, height, offline = false) {
   const time = () => p.evaluate(() => window.__film.time);
   assert.equal(await time(), 0);
   assert.equal(await p.locator("#schedule section").count(), 5);
-  assert.equal(await p.locator("a[download]").count(), 5);
+  assert.equal(await p.locator("#schedule a[download]").count(), 5);
   assert.equal(
     await p.locator('a[href^="https://www.google.com/maps/dir/"]').count(),
-    5,
+    8,
   );
   const links = await p
-    .locator("a[download]")
+    .locator("#schedule a[download]")
     .evaluateAll((a) => a.map((s) => decodeURIComponent(s.href)));
   for (const [i, dt] of [
     "21T133000",
@@ -42,12 +41,16 @@ async function test(width, height, offline = false) {
       window.__film.time > 0.18 &&
       !document.querySelector("audio").paused,
   );
-  await click("#speed");
-  assert.equal(await p.innerText("#speed"), "2×");
-  await click("#speed");
-  assert.equal(await p.innerText("#speed"), "0.5×");
-  await click("#speed");
-  assert.equal(await p.innerText("#speed"), "1×");
+  // The slider goes from 1x to 3x and really changes the pace.
+  const slide = (v) => p.locator("#speed input").fill(String(v));
+  await slide(3);
+  assert.equal(await p.innerText("#speed output"), "3×");
+  const t3 = await time();
+  await p.waitForTimeout(1000);
+  assert((await time()) - t3 > 2.1);
+  assert(await p.evaluate(() => window.__film.playing));
+  await slide(1);
+  assert.equal(await p.innerText("#speed output"), "1×");
   await click("#music");
   await wake(() => document.querySelector("audio").paused);
   await click("#music");
@@ -82,18 +85,23 @@ async function test(width, height, offline = false) {
   await click("#menu");
   assert.equal(await p.locator("nav button").count(), 8);
   await click("nav button:nth-child(5)");
-  await wake(() => window.__film.time === 32);
+  await wake(() => window.__film.time === window.__film.playAt(32));
   await p.waitForTimeout(680);
   const seek = async (t) => {
     await p.evaluate(
       (t) =>
         scrollTo(
           0,
-          ((document.documentElement.scrollHeight - innerHeight) * t) / 75,
+          ((document.documentElement.scrollHeight - innerHeight) *
+            window.__film.playAt(t)) /
+            window.__film.total,
         ),
       t,
     );
-    await wake((t) => Math.abs(window.__film.time - t) < 0.012, t);
+    await wake(
+      (t) => Math.abs(window.__film.time - window.__film.playAt(t)) < 0.02,
+      t,
+    );
   };
   for (let i = 0; i < 3; i++) {
     await seek([39, 52, 68][i]);
@@ -101,6 +109,26 @@ async function test(width, height, offline = false) {
     assert(await p.isVisible(sel + " button"));
     const box = await p.locator(sel + " h2").boundingBox();
     assert(box.x >= 0 && box.y >= 0 && box.x + box.width <= width + 0.1);
+    // Both buttons are on screen, inside the window and not covered.
+    for (const n of [0, 1]) {
+      const link = p.locator(sel + " .acts a").nth(n);
+      assert(
+        await link.evaluate((el) => {
+          const r = el.getBoundingClientRect(),
+            hit = document.elementFromPoint(
+              r.left + r.width / 2,
+              r.top + r.height / 2,
+            );
+          return r.left >= 0 && r.right <= innerWidth && el.contains(hit);
+        }),
+      );
+    }
+    // Standing still, petals keep falling.
+    const picture = () =>
+      p.evaluate(() => document.querySelector("canvas").toDataURL());
+    const before = await picture();
+    await p.waitForTimeout(500);
+    assert.notEqual(before, await picture());
     await click(sel + " button");
     await p.waitForSelector("dialog[open]");
     assert(

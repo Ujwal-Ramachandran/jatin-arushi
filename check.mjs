@@ -22,7 +22,10 @@ try {
       )
         .split(",")
         .map(Number)) {
-        await p.evaluate((t) => window.__film.frame(t, t), t);
+        await p.evaluate(
+          (t) => window.__film.frame(window.__film.playAt(t), t * 1.3 + 3),
+          t,
+        );
         await p.screenshot({
           path: "review/" + w + "-" + t + ".jpg",
           quality: 90,

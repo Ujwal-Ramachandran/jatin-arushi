@@ -15,7 +15,7 @@ html {
   overscroll-behavior: none;
 }
 body {
-  height: calc(100svh + 13400px);
+  height: calc(100svh + 16500px);
   touch-action: pan-y pinch-zoom;
 }
 body.locked {
@@ -184,14 +184,35 @@ h1 em {
   margin: 3px auto;
   stroke-width: 2.3;
 }
-#journey {
-  top: 12.5%;
-  font-size: min(2vw, 2.75vh);
-  color: #ffedc5;
-  text-shadow: 0 3px 12px #0e3134;
+.tale {
+  margin: 0;
+  white-space: pre-line;
+  font:
+    italic 600 min(2.5vw, 4.3vh) / 1.22 "Cormorant Garamond",
+    serif;
+  color: #fff6de;
+  text-shadow:
+    0 1px 3px #1c1430cc,
+    0 0 18px #1c143099;
 }
-#journey h2 {
-  font-size: 2.4em;
+.tale.shore {
+  top: 9.5%;
+  width: 70%;
+}
+.tale.globe {
+  left: 15%;
+  top: 50%;
+  width: 26%;
+}
+.tale.sky {
+  top: 20%;
+  color: #6b2a1b;
+  text-shadow:
+    0 0 4px #fff4de,
+    0 0 20px #fff4de;
+}
+.tale.dusk {
+  top: 78%;
 }
 #delhi,
 .event {
@@ -211,8 +232,8 @@ h1 em {
     serif;
 }
 .event {
-  left: 30%;
-  top: 23%;
+  left: 27%;
+  top: 27%;
   text-shadow:
     0 1px 4px #fff4de,
     0 0 14px #fff4de;
@@ -223,33 +244,65 @@ h1 em {
   margin-top: 0.56em;
 }
 .venue {
-  font-size: 0.94em;
-  gap: 0.45em;
-  min-height: 42px;
+  font-size: 0.98em;
+  min-height: 36px;
   text-shadow: inherit;
-}
-.venue span {
-  font-size: 1.35em;
 }
 .venue:hover {
   text-decoration: underline;
 }
+.event i {
+  display: block;
+  font-size: 1.36em;
+}
+.acts {
+  display: flex;
+  justify-content: center;
+  gap: 0.7em;
+  margin-top: 0.35em;
+}
+.acts a {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 40px;
+  padding: 0 1.15em;
+  border-radius: 40px;
+  font-size: max(13px, 0.72em);
+  color: #57230f;
+  background: #fffaf0f0;
+  border: 1px solid #dcae6d;
+  box-shadow: 0 2px 10px #55230930;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.acts a:hover {
+  background: #fff;
+}
+.acts svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+}
 #event2 {
   color: #fff2d2;
-  left: 50%;
-  top: 15%;
+  left: 34%;
+  top: 27%;
   text-shadow:
     0 2px 6px #07132b,
     0 0 13px #162541;
-  width: 55%;
+  width: 40%;
 }
 #event2 h2 {
   font-size: 2.48em;
 }
 #event3 {
-  left: 50%;
-  top: 13%;
-  width: 56%;
+  left: 23%;
+  top: 24%;
+  width: 36%;
 }
 #event3 h2 {
   font-size: 2.7em;
@@ -333,20 +386,55 @@ footer button svg {
   width: 17px;
 }
 #speed {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 22px;
+  padding: 0 10px;
+  border: solid #ab734a4d;
+  border-width: 0 1px;
 }
-#speed:before,
-#speed:after {
-  content: "";
-  background: #ab734a4d;
+#speed output {
+  font-size: 13px;
+  min-width: 2.9em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#speed input {
+  width: 92px;
+  height: 40px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: none;
+}
+#speed input::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: #c79a68;
+}
+#speed input::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: #c79a68;
+}
+#speed input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--wine);
+  border: 2px solid #fff3da;
+}
+#speed input::-moz-range-thumb {
+  width: 14px;
   height: 14px;
-  width: 1px;
-  position: absolute;
-  left: 0;
-}
-#speed:after {
-  left: auto;
-  right: 0;
+  border-radius: 50%;
+  background: var(--wine);
+  border: 2px solid #fff3da;
 }
 #programme {
   left: 17px;
@@ -471,17 +559,12 @@ dialog h3 {
 #wait[hidden] {
   display: none;
 }
-/* Beside the globe on wide screens, above it on phones. */
+/* No room beside the globe on squarish windows. */
 @media (min-aspect-ratio: 91/100) and (max-aspect-ratio: 5/4) {
-  #journey h2 {
-    display: none;
-  }
-}
-@media (min-aspect-ratio: 5/4) {
-  #journey {
-    left: 13%;
-    top: 78%;
-    width: 24%;
+  .tale.globe {
+    left: 50%;
+    top: 9%;
+    width: 80%;
   }
 }
 @media (max-aspect-ratio: 91/100) {
@@ -508,34 +591,48 @@ dialog h3 {
   .hint {
     font-size: 9px;
   }
-  #journey {
-    top: 19%;
-    font-size: min(5vw, 2.55vh);
+  .tale {
+    font-size: min(6.1vw, 3.1vh);
+    width: 90%;
+  }
+  .tale.shore {
+    top: 12.5%;
+    width: 74%;
+  }
+  .tale.globe {
+    left: 50%;
+    top: 20%;
+    width: 88%;
+  }
+  .tale.sky {
+    top: 25%;
+  }
+  .tale.dusk {
+    top: 76%;
   }
   #delhi,
   .event,
   #event2,
   #event3 {
     left: 50%;
-    width: 95%;
-    font-size: min(4.1vw, 2.28vh);
-    top: 18.5%;
+    width: 74%;
+    font-size: min(3.9vw, 2vh);
+    top: 26.5%;
   }
   #delhi {
-    top: 17%;
+    top: 15%;
+    width: 92%;
   }
   #delhi h2,
   .event h2 {
     font-size: 3em;
   }
   #event2 h2 {
-    font-size: 2.32em;
-  }
-  #event2 {
-    top: 24%;
+    font-size: 2.3em;
+    white-space: nowrap;
   }
   #event3 {
-    top: 16%;
+    top: 22.3%;
   }
   #end {
     font-size: min(3.88vw, 2.14vh);
@@ -553,6 +650,16 @@ dialog h3 {
   }
   footer {
     right: 10px;
+  }
+  footer button {
+    width: 40px;
+  }
+  #speed {
+    gap: 3px;
+    padding: 0 6px;
+  }
+  #speed input {
+    width: 62px;
   }
   #programme {
     left: 10px;

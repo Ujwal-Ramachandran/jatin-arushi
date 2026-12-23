@@ -2,6 +2,41 @@ import { geoOrthographic, geoPath, geoInterpolate } from "d3-geo";
 import { feature } from "topojson-client";
 import inventory from "./images.json";
 export const lengthSec = 75;
+/** Seconds of extra playing time around these moments, so guests can read. The
+ * story slows almost to a stop there while petals and light keep moving. */
+const holds: [number, number][] = [
+  [11.9, 1], // two birds take flight
+  [24.9, 1.2], // they land in Delhi
+  [29.4, 2.5], // the invitation
+  [39.2, 4], // Haldi details
+  [42.8, 0.8], // sun gives way to moon
+  [46.98, 1.4], // the ring
+  [52.6, 4.8], // Engagement details
+  [56, 0.6], // morning
+  [68.95, 3.5], // Wedding details
+];
+const ramp = 0.35;
+/** Playing time for a moment of the story. */
+export function playAt(t: number) {
+  return holds.reduce(
+    (T, [at, len]) => T + len * ease(t, at - ramp, at + ramp),
+    t,
+  );
+}
+/** Moment of the story for a playing time. */
+export function storyAt(T: number) {
+  let a = 0,
+    b = lengthSec;
+  if (T <= 0) return 0;
+  if (T >= playSec) return lengthSec;
+  for (let i = 0; i < 40; i++) {
+    const mid = (a + b) / 2;
+    if (playAt(mid) < T) a = mid;
+    else b = mid;
+  }
+  return (a + b) / 2;
+}
+export const playSec = lengthSec + holds.reduce((n, v) => n + v[1], 0);
 export const clamp = (p: number) => Math.max(0, Math.min(p, 1));
 export const mix = (a: number, b: number, x: number) => a + (b - a) * x;
 export function ease(t: number, a: number, b: number) {
@@ -150,6 +185,12 @@ export function render(
     if (!im) throw Error(key);
     const z = sizes[key];
     H = H || (W * z[1]) / z[0];
+    // tools/shape.mjs switches this on to report anything drawn out of shape.
+    const log = (window as any).__shape;
+    if (log) {
+      const r = W / H / (z[0] / z[1]);
+      log[key] = max(log[key] || 1, r, 1 / r);
+    }
     const at = (X: number, Y: number) =>
       z.length > 2
         ? c.drawImage(
@@ -169,6 +210,122 @@ export function render(
     if (flip) c.scale(-1, 1);
     if (angle) c.rotate(angle);
     at(-W * 0.5, -H * anchor);
+    c.restore();
+  }
+  // Fill a box at the picture's true shape: scale to cover, crop the rest.
+  function cover(
+    key: string,
+    left: number,
+    top: number,
+    W: number,
+    H: number,
+    keep = 0.5,
+  ) {
+    const im = images[key],
+      z = max(W / im.width, H / im.height),
+      sw = W / z,
+      sh = H / z;
+    c.drawImage(
+      im,
+      (im.width - sw) / 2,
+      (im.height - sh) * keep,
+      sw,
+      sh,
+      left,
+      top,
+      W,
+      H,
+    );
+  }
+  // Repeat wide scenery sideways, mirrored, as far as the screen needs.
+  // `cut` trims the painted end caps so the copies join.
+  function band(
+    key: string,
+    cx: number,
+    y: number,
+    H: number,
+    anchor: number,
+    cut = 0,
+  ) {
+    const im = images[key],
+      W = (H * im.width * (1 - 2 * cut)) / im.height,
+      n = Math.ceil((max(cx, w - cx) + 0.1 * w) / W + 0.5);
+    for (let i = -n; i <= n; i++) {
+      const mid = cx + i * W;
+      if (mid + W / 2 < -0.05 * w || mid - W / 2 > 1.05 * w) continue;
+      c.save();
+      c.translate(mid, y);
+      if (i % 2) c.scale(-1, 1);
+      c.drawImage(
+        im,
+        im.width * cut,
+        0,
+        im.width * (1 - 2 * cut),
+        im.height,
+        -W / 2 - 0.6,
+        -H * anchor,
+        W + 1.2,
+        H,
+      );
+      c.restore();
+    }
+  }
+  // A pillar of any height: capital and foot keep their shape, the shaft repeats.
+  function pillar(
+    key: string,
+    cx: number,
+    top: number,
+    W: number,
+    H: number,
+    a: number,
+    b: number,
+    flip = false,
+    crop: [number, number, number, number] = [0, 0, 1, 1],
+  ) {
+    const im = images[key],
+      sx = crop[0] * im.width,
+      sy = crop[1] * im.height,
+      sw = crop[2] * im.width,
+      sh = crop[3] * im.height,
+      z = W / sw;
+    c.save();
+    c.translate(cx, top);
+    if (flip) c.scale(-1, 1);
+    const cap = a * sh * z,
+      foot = (1 - b) * sh * z,
+      shaft = (b - a) * sh * z,
+      room = H - cap - foot,
+      n = max(1, Math.round(room / shaft)),
+      each = room / n;
+    for (let i = 0; i < n; i++) {
+      c.save();
+      c.translate(0, cap + each * (i + 0.5));
+      if (i % 2) c.scale(1, -1);
+      c.drawImage(
+        im,
+        sx,
+        sy + a * sh,
+        sw,
+        (b - a) * sh,
+        -W / 2,
+        -each / 2 - 0.6,
+        W,
+        each + 1.2,
+      );
+      c.restore();
+    }
+    c.drawImage(im, sx, sy, sw, a * sh, -W / 2, 0, W, cap + 0.6);
+    c.drawImage(
+      im,
+      sx,
+      sy + b * sh,
+      sw,
+      (1 - b) * sh,
+      -W / 2,
+      H - foot,
+      W,
+      foot,
+    );
     c.restore();
   }
   function base(k: string, z = 1, dy = 0, dx = 0) {
@@ -273,6 +430,30 @@ export function render(
         q * 9 + i * 43,
       );
     }
+  }
+  // One sun and one moon for the whole second half. Haldi has the sun overhead;
+  // it sets on the left as the moon rises on the right. The moon stays over the
+  // engagement, sets on the left, and the same sun rises again for the wedding.
+  const orbLine = 0.6 * h,
+    orbTop = h * (tall ? 0.085 : 0.15),
+    orbWide = w * (tall ? 0.42 : 0.34);
+  const sunTurn = t < 48 ? -1.95 * E(40.2, 44.3) : 1.95 * (1 - E(54.4, 58.4)),
+    moonTurn = t < 50 ? 1.95 * (1 - E(41.2, 45.2)) : -1.95 * E(53.5, 57.2);
+  const orbAt = (a: number) => [
+    x + orbWide * sin(a),
+    orbLine - (orbLine - orbTop) * cos(a),
+  ];
+  function orb(sun: boolean, soft = 1) {
+    const [a, b] = orbAt(sun ? sunTurn : moonTurn),
+      size = m * (sun ? (tall ? 0.2 : 0.215) : tall ? 0.15 : 0.135);
+    glow(
+      a,
+      b,
+      size * 1.25,
+      sun ? "#ffe39a" : "#dfe6ff",
+      (sun ? 0.55 : 0.3) * soft,
+    );
+    put(sun ? "06/Sun" : "06/Moon", a, b, size);
   }
   // One drawing at a time. Between two poses the in-between drawings play.
   function morph(
@@ -398,24 +579,26 @@ export function render(
   function coast() {
     const k = (n: string) => "02/" + n;
     fill("#f9b493");
-    put(
-      k("Sky"),
-      x,
-      horizon + 1,
-      max(w * 1.03, horizon * 2.05),
-      horizon * 1.04,
-      1,
-    );
+    cover(k("Sky"), 0, 0, w, horizon + 1, 1);
     put(k("Sun"), cx(0.5), horizon - 0.044 * h, m * 0.115);
-    put(
-      k("North-Shore-Mountains"),
-      cx(0.23),
+    // Scenery grows outward from the bay at its true shape, repeating if needed.
+    const shore = (n: string, edge: number, H: number, base: number) => {
+      const im = images[k(n)],
+        dir = edge < 0.6 ? -1 : 1,
+        W = (H * im.width) / im.height;
+      for (let i = 0; i < 9; i++) {
+        const mid = cx(edge) + dir * W * (i + 0.5);
+        if (mid + W / 2 < -9 || mid - W / 2 > w + 9) break;
+        put(k(n), mid, base, W + 1, H, 1, i % 2 === 1);
+      }
+    };
+    shore(
+      "North-Shore-Mountains",
+      0.555 - 0.06 * +wide,
+      min(h * 0.245, world * 0.12),
       horizon + 0.006 * h,
-      world * 0.65,
-      min(h * 0.245, world * 0.22),
-      1,
     );
-    put(k("Water"), x, horizon, w * 1.01, h * 0.55, 0);
+    cover(k("Water"), 0, horizon - 1, w, h * 0.56, 0);
     for (let j of [0, 1]) {
       alpha(0.65, () =>
         put(
@@ -431,9 +614,10 @@ export function render(
     ripple(horizon, h * 0.21, 0.46);
     const building = (name: string, a: number, W: number, H?: number) =>
       put(k(name), cx(a), horizon + 0.006 * h, world * W, H || 0, 1);
-    building("Vancouver-Skyline", 0.181, 0.46, min(0.136 * h, 0.125 * world));
-    building("Canada-Place", 0.282, 0.24, min(0.09 * h, 0.065 * world));
-    building("Downtown-Core", 0.846, 0.421, min(0.18 * h, 0.14 * world));
+    const low = horizon + 0.006 * h;
+    shore("Vancouver-Skyline", 0.41, min(0.125 * h, 0.115 * world), low);
+    building("Canada-Place", 0.3, min(0.3, (0.4 * h) / world));
+    shore("Downtown-Core", 0.64, min(0.18 * h, 0.14 * world), low);
     building("Singapore-Flyer", 0.623, min(0.085, (0.122 * h) / world));
     let mw = min(world * 0.272, h * 0.415);
     building("Marina-Bay-Sands", 0.795, mw / world);
@@ -455,16 +639,9 @@ export function render(
       c.lineTo(a, h + lift * h);
       c.closePath();
       c.clip();
-      put(k("Terrace"), x, floor - 3, w * 1.02, h * 0.36, 0);
+      cover(k("Terrace"), 0, floor - 3, w, h * 0.42, 0);
       c.restore();
-      put(
-        k("Promenade-Rail"),
-        cx(j ? 0.901 : 0.099),
-        floor + 0.012 * h,
-        world * 0.612,
-        railH,
-        1,
-      );
+      shore("Promenade-Rail", j ? 0.6 : 0.405, railH, floor + 0.012 * h);
     }
     const ch = min(0.48 * h, world * 0.655) * (1 - 0.13 * apart);
     for (let j of [0, 1]) {
@@ -706,26 +883,19 @@ export function render(
   }
   const reveal = E(23.4, 28.2),
     slide = E(29.95, 31.75),
-    railY = h * mix(0.56, tall ? 0.44 : 0.375, reveal) + h * 0.042 * slide;
+    railY = h * mix(0.56, tall ? 0.465 : 0.43, reveal) + h * 0.042 * slide;
   const bx = x - slide * w * 1.02;
   function delhi() {
     const q = 1 - reveal;
     const k = (v: string) => "07/" + v;
     const lake = h * (0.52 + 0.29 * q);
-    put("Sh/Dusk", x, lake + 1, w * 1.17, lake * 1.08, 1);
+    cover("Sh/Dusk", 0, 0, w, lake + 1, 1);
     wash(0, lake, "#fff0cd", 0.79);
-    put("Sh/Lake", x, lake - 2, w * 1.22, h * 0.34, 0);
+    cover("Sh/Lake", 0, lake - 2, w, h * 0.34, 0);
     ripple(lake, h * 0.24, 0.55);
-    put(
-      "Sh/Shore",
-      x - w * slide * 0.06,
-      lake + 0.005 * h,
-      w * 1.15,
-      h * 0.154,
-      1,
-    );
-    let tw = min(w * 0.95, h * 0.77) * (1 + 0.28 * q),
-      ex = x + (tall ? 0.125 : 0.162) * w * reveal - 0.3 * w * slide;
+    band("Sh/Shore", x - w * slide * 0.06, lake + 0.005 * h, h * 0.154, 1);
+    let tw = min(w * 0.95, h * (tall ? 0.5 : 0.86)) * (1 + 0.28 * q),
+      ex = x + (tall ? 0.09 : 0.21) * w * reveal - 0.3 * w * slide;
     c.save();
     c.beginPath();
     c.rect(0, 0, w, railY + h * 0.081);
@@ -733,26 +903,19 @@ export function render(
     put(
       k("Temple"),
       ex,
-      railY + (tall ? 0.019 : 0.08) * h + 0.46 * h * q,
+      railY + (tall ? 0.019 : 0.05) * h + 0.46 * h * q,
       tw,
       0,
       1,
     );
     c.restore();
-    put(
-      "Sh/Rose-hedge",
-      x - 0.05 * w * slide,
-      lake + h * 0.02,
-      w * 1.16,
-      h * 0.07,
-      1,
-    );
+    band("Sh/Rose-hedge", x - 0.05 * w * slide, lake + h * 0.02, h * 0.07, 1);
     const bw = max(w, h * 0.98) * (0.972 + 1.31 * q) * 1.12;
     put(k("Bridge"), bx, railY - 0.036 * bw, bw, 0, 0);
     const fy = h * (0.734 + q * 0.55);
-    put("Sh/Sunlit-marble", x, fy, w * 1.8, h * 0.41, 0);
+    cover("Sh/Sunlit-marble", 0, fy, w, h * 0.41, 0);
     let lx = bx + sin(s * 0.6) * m * 0.008;
-    put(k("Lotus"), lx, fy + 0.023 * h, 1.58 * w, 0.091 * h, 1);
+    band(k("Lotus"), lx, fy + 0.023 * h, 0.091 * h, 1, 0.01);
     const pair = min(w * 0.92, h * 0.647) * (1 + 0.58 * q),
       foot = h * (0.902 + 1.02 * q);
     const sy = foot - pair * (1060 / 1460);
@@ -762,34 +925,42 @@ export function render(
     const af = 1 + E(26.3, 26.96) + E(27.25, 27.9) + E(28.06, 28.65);
     pose(k("Jatin"), jf, bx, sy, pair, 0, 0);
     pose(k("Arushi"), af, bx, sy, pair, 0, 0);
-    const pw = tall ? 0.245 * w : m * 0.325,
-      px = bx - (tall ? 0.373 * w : 0.361 * w),
-      py = foot - (tall ? 0.055 * h : 0.03 * h);
-    shadow(px, py, pw * 0.54);
-    pose(
-      k("Peacock"),
-      1 + 0.5 - 0.5 * cos((t - 25) * 1.7),
-      px,
-      py + 0.038 * pw,
-      pw,
-    );
-    const treeW = min(w * 0.404, h * 0.69) * (1 + 0.58 * q);
+    const look = 1.5 - 0.5 * cos(s * 1.1);
+    if (tall) {
+      // On a phone the peacock struts along the bridge above the couple.
+      const step = E(26.7, 28.7),
+        pw = 0.32 * w;
+      pose(
+        k("Peacock"),
+        look,
+        bx + w * mix(-0.78, -0.31, step),
+        railY + 0.05 * pw - abs(sin(step * 14)) * 0.02 * pw * (1 - step),
+        pw,
+      );
+    } else {
+      const pw = m * 0.36,
+        px = bx - 0.35 * w,
+        py = foot - 0.03 * h;
+      shadow(px, py, pw * 0.54);
+      pose(k("Peacock"), look, px, py + 0.038 * pw, pw);
+    }
+    const treeW = min(w * 0.72, h * 0.72) * (1 + 0.58 * q);
     put(
       k("Bougainvillea"),
-      bx - x + treeW * (-0.134 - 0.44 * q),
+      bx - x + treeW * ((tall ? -0.3 : -0.134) - 0.44 * q),
       h * (0.773 + 0.44 * q),
       treeW,
-      h * 0.722,
+      0,
       1,
       false,
       0.012 * sin(s),
     );
     put(
       k("Willow"),
-      bx + x - treeW * (-0.097 - 0.33 * q),
+      bx + x - treeW * ((tall ? -0.27 : -0.12) - 0.33 * q),
       h * (0.77 + 0.45 * q),
-      treeW * 0.925,
-      h * 0.705,
+      treeW * 0.95,
+      0,
       1,
       false,
       0.018 * sin(s * 0.9),
@@ -815,28 +986,15 @@ export function render(
       off = w * (0.055 * a + 0.95 * (1 - E(30.5, 32.75)) - 0.055 * q);
     const baseY = h * (0.72 + tilt * 0.61);
     const X = x + off;
-    put("Sh/Noon", x, baseY + 1, w * 1.03, baseY * 1.1, 1);
-    wash(0, h * 0.58, "#fff4dc", 0.47);
-    put("Sh/Shore", x + off * 0.4, baseY, w * 1.25, h * 0.265, 1);
-    const palX = x + w * (tall ? 0.1 : 0.22) + off * 0.3;
-    put(
-      "08/Palace",
-      palX,
-      baseY - 0.058 * h,
-      max(w * 1.13, h * 1.14),
-      h * (0.357 + 0.035 * p),
-      1,
-    );
-    put("Sh/Sunlit-marble", x, baseY - 0.075 * h, w * 1.25, 0.39 * h, 0);
-    put(
-      "Sh/Rose-hedge",
-      x + off * 0.4,
-      baseY - 0.066 * h,
-      w * 1.9,
-      h * 0.109,
-      1,
-    );
-    put("Sh/Jali", x + off * 0.4, baseY - 0.025 * h, w * 1.9, h * 0.116, 1);
+    cover("Sh/Noon", 0, 0, w, baseY + 1, 1);
+    orb(true, 1.2);
+    wash(0, h * 0.58, "#fff4dc", 0.3);
+    band("Sh/Shore", x + off * 0.4, baseY, h * 0.225, 1);
+    const palX = x + w * (tall ? 0.1 : 0.05) + off * 0.3;
+    band("08/Palace", palX, baseY - 0.058 * h, h * (0.33 + 0.03 * p), 1, 0.012);
+    cover("Sh/Sunlit-marble", 0, baseY - 0.075 * h, w, 0.6 * h, 0);
+    band("Sh/Rose-hedge", x + off * 0.4, baseY - 0.066 * h, h * 0.095, 1);
+    band("Sh/Jali", x + off * 0.4, baseY - 0.025 * h, h * 0.125, 1);
     const treeW = min(w * 0.59, h * 0.755);
     for (let sign of [-1, 1]) {
       let side = X + sign * (x + treeW * 0.183);
@@ -850,14 +1008,15 @@ export function render(
         sign === 1,
         0.018 * sin(0.62 * s + sign),
       );
-      let cw = min(0.19 * w, h * 0.269);
-      put(
+      let cw = min(0.3 * w, h * 0.3);
+      pillar(
         "08/Column",
-        x + off * 1.1 + sign * (x - cw * 0.182),
-        baseY + 0.055 * h,
+        x + off * 1.1 + sign * (x - cw * (tall ? 0.24 : 0.182)),
+        baseY - 0.747 * h,
         cw,
         h * 0.802,
-        1,
+        0.48,
+        0.74,
         sign === 1,
       );
       let urnW = min(w * 0.207, m * 0.22),
@@ -883,7 +1042,9 @@ export function render(
         0.032 * sin(s * 0.91 + sign),
       );
     }
-    let W = min(1.065 * w, 0.733 * h) * (0.968 + 0.05 * p - 0.072 * q);
+    let W =
+      min(1.065 * w, (tall ? 0.535 : 0.733) * h) *
+      (0.968 + 0.05 * p - 0.072 * q);
     const ux = x + (wide ? 0.097 * w : W * 0.039) + off,
       foot = baseY + 0.193 * h;
     const touch = E(33.93, 34.6),
@@ -910,17 +1071,18 @@ export function render(
     if (rest > 0) morph("08/Arushi", "02", "04", rest, ux, foot, W, 0, 1);
     else pose("08/Arushi", af, ux, foot, W);
     spark(29, "#ffda61af");
-    const liftTime = t - 35.7;
-    for (let i = 0; i < 58; i++) {
-      const u = (liftTime - seed(i) * 1.74) / (2.53 + seed(i + 5) * 2.14);
-      if (u < 0 || u > 1) continue;
-      let X0 =
-        ux +
-        (i % 2 ? -1 : 1) * (m * (0.126 + 0.22 * seed(i + 7)) + 0.24 * m * u) +
-        0.06 * m * sin(8 * u + i);
-      let Y0 = h * (1.06 - (0.53 + seed(i + 6) * 0.58) * 4 * u * (1 - u));
-      petal("marigold", X0, Y0, m * (i % 5 ? 0.026 : 0.048), u * 11 + i);
-    }
+    // A fountain of marigolds that keeps going for as long as the guest stays.
+    alpha(E(35.6, 36.6) * (1 - E(40.2, 41.2)), () => {
+      for (let i = 0; i < 40; i++) {
+        const u = (seed(i) + s * (0.19 + 0.12 * seed(i + 5))) % 1;
+        let X0 =
+          ux +
+          (i % 2 ? -1 : 1) * (m * (0.16 + 0.22 * seed(i + 7)) + 0.24 * m * u) +
+          0.06 * m * sin(8 * u + i);
+        let Y0 = h * (1.06 - (0.53 + seed(i + 6) * 0.58) * 4 * u * (1 - u));
+        petal("marigold", X0, Y0, m * (i % 5 ? 0.026 : 0.048), u * 11 + i);
+      }
+    });
     alpha(E(35.95, 37), () => petals(37, s, "marigold"));
     for (let sign of [-1, 1]) {
       let d = m * 0.132,
@@ -945,23 +1107,27 @@ export function render(
     const u = E(start, end),
       q = dawn ? 1 - u : u,
       level = h * (0.652 + 0.12 * cos(2 * PI * u));
-    for (let i = 0; i < 3; i++) {
-      let key = "06/" + ["01-Sunset", "02-Twilight", "03-Night"][i] + "/wide-";
-      alpha(i === 0 ? 1 : i === 1 ? ease(q, 0, 0.55) : ease(q, 0.47, 1), () => {
-        put(key + "Sky", x, level + 2, max(w, h * 1.28), level + 5, 1);
-        put(key + "Water", x, level, w, h - level + 4, 0);
-        put(
-          key + "Hills",
-          x,
-          level + 0.024 * h,
-          max(w, 0.98 * h),
-          h * 0.132,
-          1,
-        );
-      });
+    const times = ["01-Sunset", "02-Twilight", "03-Night"].map(
+        (n) => "06/" + n + "/wide-",
+      ),
+      mixIn = [1, ease(q, 0, 0.55), ease(q, 0.47, 1)];
+    times.forEach((key, i) =>
+      alpha(mixIn[i], () => cover(key + "Sky", 0, 0, w, level + 3, 1)),
+    );
+    // Behind the hills, so they truly set and rise.
+    for (const sun of [true, false]) {
+      const [, b] = orbAt(sun ? sunTurn : moonTurn);
+      if (b < level + 0.15 * h)
+        // The temple roof hides the sun, so let it go before the fade.
+        alpha(sun && dawn ? 1 - E(57.2, 57.9) : 1, () => orb(sun));
     }
+    times.forEach((key, i) =>
+      alpha(mixIn[i], () => {
+        cover(key + "Water", 0, level, w, h - level + 4, 0);
+        band(key + "Hills", x, level + 0.024 * h, h * 0.132, 1);
+      }),
+    );
     ripple(level, h * 0.3, 0.42);
-    const rad = min(w * 0.37, h * 0.38);
     for (let i = 0; i < 47; i++) {
       let a = seed(i),
         b = seed(i + 67) * 0.43;
@@ -971,37 +1137,19 @@ export function render(
           point(a * w, b * h, m * (0.0014 + 0.0015 * seed(i + 8)), "#fff9de"),
       );
     }
-    // Opposite sides of a semicircle, visible just before setting and after rising.
-    for (let i of [0, 1]) {
-      let v = i === 0 ? q : 1 - q;
-      let angle = clamp(v / 0.69) * 1.54;
-      let a = x + (i ? 1 : -1) * rad * sin(angle),
-        b =
-          level -
-          0.11 * h -
-          rad * cos(angle) +
-          0.117 * h * ease(v, 0.45, 0.74) -
-          // At dawn the sun climbs out of frame before the temple appears.
-          (dawn && !i ? 0.75 * h * E(56.2, 57.5) : 0);
-      let size = (i ? 0.144 : 0.232) * m;
-      const shown = !i
-        ? dawn
-          ? 1
-          : E(41.8, 42.5)
-        : dawn
-          ? E(54.4, 55.2)
-          : 1 - E(43.5, 44.2);
-      alpha((1 - ease(v, 0.46, 0.71)) * ease(v, -0.23, 0.1) * shown, () => {
-        put(i ? "06/Moon" : "06/Sun", a, b, size);
+    // Their light on the water.
+    for (const sun of [true, false]) {
+      const [a, b] = orbAt(sun ? sunTurn : moonTurn);
+      alpha(1 - ease(b, level - 0.25 * h, level), () => {
         for (let j = 0; j < 29; j++) {
-          let f = j / 29;
-          c.fillStyle = i ? "#fff4ce40" : "#ffc35877";
-          let r = 0.049 * m * (0.3 + 0.66 * seed(j)) * (1 - f);
+          const f = j / 29,
+            r = 0.09 * m * (0.3 + 0.66 * seed(j)) * (1 - 0.6 * f);
+          c.fillStyle = sun ? "#ffd27a66" : "#fff4ce40";
           c.fillRect(
-            a - r / 2 + 0.008 * m * sin(j * 7 + s),
-            level + 0.027 * h + f * 0.165 * h,
+            a - r / 2 + 0.012 * m * sin(j * 7 + s),
+            level + 0.02 * h + f * 0.2 * h,
             r,
-            0.002 * h,
+            max(1, 0.0025 * h),
           );
         }
       });
@@ -1052,7 +1200,7 @@ export function render(
     const push = pulse(45.1, 46.05, 47.3, 48.1);
     c.save();
     if (push > 0) {
-      const zx = x + (wide ? 0.084 : 0.018) * w,
+      const zx = x + (wide ? 0.13 : 0.018) * w,
         zy = h * 0.5;
       c.translate(zx, zy);
       c.scale(1 + 0.65 * push, 1 + 0.65 * push);
@@ -1065,35 +1213,32 @@ export function render(
   const ring = pulse(45.62, 46.06, 47.3, 47.85),
     // The hands show only while the couple is fully covered.
     hands = pulse(45.98, 46.16, 47.12, 47.32);
+  const lanternY = 0.29 * h;
   function nightScene() {
     const rise = 1 - E(43, 46),
       up = E(53, 55.5),
       v = h * (rise * 0.5 + up * 0.54),
       q = E(44, 51);
     const horizon = 0.516 * h + v;
-    put("09/Sky", x, horizon + 1, w, horizon * 1.07, 1);
-    put("09/Water", x, horizon - 2, w, h * 0.55, 0);
-    put(
+    cover("09/Sky", 0, 0, w, horizon + 1, 1);
+    orb(false);
+    cover("09/Water", 0, horizon - 2, w, h * 0.55, 0);
+    // The lit palace shows beside the couple, not behind the words.
+    const ph = min(0.25 * h, w * 0.3);
+    band(
       "09/Palace",
-      x - 0.08 * w * q,
+      w * (tall ? 0.95 : 0.87) - 1.31 * ph - 0.05 * w * q,
       horizon + 0.015 * h,
-      1.32 * w,
-      min(0.262 * h, w * 0.273),
+      ph,
       1,
+      0.012,
     );
     ripple(horizon, 0.18 * h, 0.36);
     let floor = h * 0.694 + v;
-    put(
-      "09/Inlay",
-      x,
-      floor - 0.045 * h,
-      max(w * 1.03, h * 1.14),
-      h * 0.393,
-      0,
-    );
+    cover("09/Inlay", 0, floor - 0.045 * h, w, h * 0.6, 0);
     wash(floor + 0.33 * h, floor - 0.04 * h, "#200d2c", 0.34);
-    put("09/Hedge", x, floor, min(w * 1.36, max(w * 1.09, h)), h * 0.086, 1);
-    put("09/Rail", x, floor + 0.025 * h, max(w * 1.07, h * 0.95), h * 0.119, 1);
+    band("09/Hedge", x, floor, h * 0.086, 1, 0.012);
+    band("09/Rail", x, floor + 0.025 * h, h * 0.125, 1, 0.03);
     for (let j of [-1, 1]) {
       let xx = x + j * 0.457 * w,
         d = min(0.23 * h, 0.21 * w);
@@ -1111,10 +1256,31 @@ export function render(
         0.015 * sin(0.83 * s + j),
       );
       for (let i = 0; i < 2; i++) {
-        let a = x + j * (0.404 - 0.132 * i) * w,
+        // On a phone the outer pair hangs low, and the doves sit on it.
+        const low = tall && !i;
+        let a = x + j * (low ? 0.42 : 0.404 - 0.132 * i) * w,
           ww = m * (i ? 0.065 : 0.096),
-          b = v * 0.55 + h * 0.054 - i * 0.044 * h;
-        put("09/Lantern", a, b, ww, 0, 0, false, 0.052 * sin(1.18 * s + j + i));
+          b = low ? lanternY + v * 0.55 : v * 0.55 + h * 0.054 - i * 0.044 * h;
+        if (low) {
+          c.strokeStyle = "#a9793f";
+          c.lineWidth = max(1, 0.003 * m);
+          c.setLineDash([0.008 * m, 0.004 * m]);
+          c.beginPath();
+          c.moveTo(a, 0);
+          c.lineTo(a, b + 2);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        put(
+          "09/Lantern",
+          a,
+          b,
+          ww,
+          0,
+          0,
+          false,
+          (low ? 0 : 0.052) * sin(1.18 * s + j + i),
+        );
         glow(
           a,
           b + ww * 1.86,
@@ -1131,7 +1297,7 @@ export function render(
           x + j * (x - span * 0.495),
           v * 0.54 - 0.039 * h,
           span,
-          h * 0.183,
+          0,
           0,
           false,
           0.009 * sin(s + j),
@@ -1140,10 +1306,10 @@ export function render(
     }
     spark(49, "#ffdc8ea6");
     const W =
-      min(w * 1.046, h * 0.725) *
+      min(w * 1.046, h * (tall ? 0.525 : 0.725)) *
       (1 + 0.05 * E(44.6, 47.2) - 0.154 * E(48, 51));
     const foot = 0.908 * h + v,
-      px = x + (wide ? 0.084 * w : 0.018 * w) * (1 - E(47.5, 50));
+      px = x + (wide ? 0.13 * w : 0.018 * w * (1 - E(47.5, 50)));
     const a = 1 + E(44.6, 45.4) + E(45.7, 46.1) + E(47.34, 47.98);
     const p = E(48.12, 48.9);
     const dx = m * 0.063 * sin((t - 48.15) * 1.42) * p;
@@ -1191,9 +1357,10 @@ export function render(
   function ringClose() {
     // Close insert aligns the bride's extended hand with the ring held by Jatin.
     alpha(ring, () => {
-      let prog = E(46.07, 47.35),
-        size = min(w * 1.16, h * 1.35),
-        yy = h * 0.56;
+      const prog = E(46.12, 46.8),
+        away = E(46.86, 47.25),
+        size = tall ? 1.75 * w : max(0.78 * w, min(w * 1.16, h * 1.35)),
+        yy = h * 0.54;
       fill("#180e29");
       glow(x, yy, m * 0.83, "#ab6540", 0.66);
       for (let i = 0; i < 41; i++) {
@@ -1210,23 +1377,56 @@ export function render(
           point(gx, gy, m * (0.013 + 0.028 * seed(i + 19)), "#ffe0a4"),
         );
       }
-      const ax = x - 0.382 * size,
-        rx = x + size * (0.123 - 0.133 * prog);
+      // Hand pixels to screen: her ring finger sits a little right of centre.
+      const z = (size * 0.89) / 1005,
+        ox = x - (tall ? 800 : 740) * z,
+        oy = yy - 95 * z;
+      const hand = (n: string) =>
+        put("09/Detail/" + n, ox + 502.5 * z, oy, 1005 * z, 0, 0);
+      // The ring slides along the ring finger to its base, then he lets go.
+      const rx = mix(985, 762, prog),
+        ry = mix(52, 72, prog) + 6 * sin(PI * prog),
+        rw = 36,
+        rh = (rw * 420) / 235;
+      const band2 = (front: boolean) => {
+        c.save();
+        c.beginPath();
+        // Right rim passes in front of the finger, left rim behind it.
+        if (front) c.rect(ox + rx * z, oy - 200 * z, 200 * z, 500 * z);
+        else c.rect(ox + (rx - 200) * z, oy - 200 * z, 400 * z, 500 * z);
+        c.clip();
+        put(
+          "09/Detail/Ring",
+          ox + rx * z,
+          oy + (ry - 4) * z,
+          rw * z,
+          rh * z,
+          0.55,
+          false,
+          0.1,
+        );
+        c.restore();
+      };
       alpha(hands, () => {
-        put("09/Detail/Arushi-hand", ax, yy, size * 0.89);
+        band2(false);
+        hand("Arushi-ring-finger");
+        band2(true);
+        hand("Arushi-front");
+        if (prog < 0.02) band2(true);
         put(
           "09/Detail/Jatin-hand",
-          rx + 0.38 * size,
-          yy + 0.058 * size,
-          0.822 * size,
+          ox + (rx + 437 + 150 * away) * z,
+          oy + (ry - 120 - 40 * away) * z,
+          887 * z,
+          0,
+          0,
         );
-        put("09/Detail/Ring", rx, yy, 0.064 * size);
         glow(
-          rx,
-          yy - 0.05 * size,
-          size * 0.044,
+          ox + rx * z,
+          oy + (ry - rh * 0.5) * z,
+          size * 0.05,
           "#fff8c6",
-          0.9 * E(46.68, 47.22),
+          0.9 * E(46.75, 47) * (0.75 + 0.25 * sin(s * 2)),
         );
       });
     });
@@ -1236,17 +1436,18 @@ export function render(
       q = 1 - pull,
       approach = E(63.2, 68),
       ex = E(69.2, 71.6);
-    const center = x + (wide ? 0.03 : 0.09) * w * pull;
+    const center = x + (wide ? 0.15 : 0.09) * w * pull;
     const W = mix(
-      tall ? w * 1.445 : min(w * 0.758, h * 1.025),
+      tall ? min(w * 1.445, h * 0.63) : min(w * 0.758, h * 1.025),
       max(w * 1.89, h * 2.75),
       q,
     );
     const ground = h * ((tall ? 0.617 : 0.714) + 0.137 * q + 0.048 * ex);
     const top = ground - 0.476 * W;
-    put("Sh/Noon", x, ground + 3, w, ground * 1.06, 1);
+    cover("Sh/Noon", 0, 0, w, ground + 3, 1);
+    orb(true);
     wash(0, ground, "#ffd397", 0.33);
-    put("Sh/Shore", x, ground, w * 1.22, h * 0.287, 1);
+    band("Sh/Shore", x, ground, h * 0.24, 1);
     for (let j of [-1, 1])
       put(
         "05/Palms",
@@ -1258,7 +1459,7 @@ export function render(
         j < 0,
         0.021 * sin(s + j),
       );
-    put("05/Stone", x, ground - 0.078 * h, max(w, h * 0.96), h * 0.53, 0);
+    cover("05/Stone", 0, ground - 0.078 * h, w, h * 0.53, 0);
     // One continuous camera pull from the carved threshold out to the courtyard.
     put("05/Architecture", center, top, W, 0, 0);
     const doorY = top + 0.301 * W,
@@ -1365,21 +1566,26 @@ export function render(
       );
     for (let j of [-1, 1]) {
       lamp(
-        center + j * (tall ? 0.372 : 0.614) * W,
+        center + (tall ? j * 0.372 : j < 0 ? -0.74 : 0.614) * W,
         ground + 0.177 * W,
         W * 0.355,
       );
     }
     // Flower strands and the posts at the near edge of the mandap frame the ceremony.
     let edge = w * 0.534 + q * W * 0.52;
-    put(
-      "10/Mandap",
-      x,
-      h * 0.951,
-      w * 1.16 + q * W * 1.4,
-      h * (1.315 + q * 1.82),
-      1,
-    );
+    const postW = min(w * 0.24, h * 0.2);
+    for (const j of [-1, 1])
+      pillar(
+        "10/Mandap",
+        x + j * (x - postW * 0.2 + q * W * 0.52),
+        -0.06 * h,
+        postW,
+        1.01 * h,
+        0.36,
+        0.74,
+        j > 0,
+        [0, 0.25, 0.16, 0.75],
+      );
     for (let j of [-1, 1]) {
       let stX = x + j * edge;
       put(
@@ -1412,8 +1618,10 @@ export function render(
         0.022 * sin(s + j),
       );
     }
-    const height = min(h * 0.486, w * 0.764) * (1 - 0.215 * (1 - approach)),
-      px = x + (tall ? 0.115 : 0.024) * w;
+    const height =
+        min(h * (tall ? 0.45 : 0.486), w * 0.764) *
+        (1 - 0.215 * (1 - approach)),
+      px = x + (tall ? 0.115 : 0.17) * w;
     const fy = h * (0.899 + q * 0.886 - 0.115 * (1 - approach) + 0.065 * ex);
     const gap = (0.18 + 0.118 * (1 - E(63.2, 66.3))) * height;
     const met = t >= 66.45;
@@ -1446,27 +1654,32 @@ export function render(
   function close() {
     let slide = 1 - E(69, 73),
       sky = h * (0.628 + 0.071 * slide);
-    put("11/Hills", x, sky + 1, w * 1.04, sky + 3, 1);
-    put("Sh/Lake", x, sky - 2, w * 1.065, h * 0.44, 0);
+    cover("11/Hills", 0, 0, w, sky + 1, 1);
+    cover("Sh/Lake", 0, sky - 2, w, h * 0.44, 0);
     ripple(sky, 0.19 * h, 0.5);
-    put(
-      "11/Balustrade",
-      x,
-      sill - 0.005 * m,
-      max(w * 1.16, h * 0.94),
-      h * 0.268,
-      0,
-    );
+    band("11/Balustrade", x, sill - 0.005 * m, h * 0.268, 0, 0.0475);
     for (let j of [-1, 1]) {
-      let size = min(w * 0.39, h * 0.71) * (1 + slide * 0.35),
-        dx = slide * 0.17 * w;
+      // Phones: the arch stands still and only the view settles. Laptops: the
+      // pillars glide in from the sides.
+      const size = tall ? 0.56 * w : min(w * 0.3, h * 0.62),
+        dx = tall ? 0 : slide * 0.2 * w;
       let a = x + j * (x - size * 0.446 + dx);
-      put("11/Arch", a, sill + 0.019 * h, size, sill + 0.096 * h, 1, j === 1);
+      const topY = -0.03 * h;
+      pillar(
+        "11/Arch",
+        a,
+        topY,
+        size,
+        sill + 0.019 * h - topY,
+        0.42,
+        0.68,
+        j === 1,
+      );
       put(
         "11/Vine",
         x + j * (x - size * 0.172 + dx),
         -0.091 * h,
-        size * 0.87,
+        size * (tall ? 0.62 : 0.95),
         0,
         0,
         j === 1,
@@ -1589,60 +1802,118 @@ export function render(
       b = railY;
       perch(perched);
     } else {
-      let start = 30.02 + j * 0.14,
+      const start = 30.02 + j * 0.14,
         finish = 72.26 + j * 0.24;
-      const spots = [
-        [start, target, railY],
-        [
-          32.5,
-          w * (wide ? 0.72 : 0.52) + side * m * 0.132,
-          h * (tall ? 0.345 : 0.172) + 0.021 * m * j,
-        ],
-        [
-          37.84,
-          w * (wide ? 0.716 : 0.5) + side * m * 0.11,
-          h * (tall ? 0.332 : 0.152) + 0.028 * m * j,
-        ],
-        [40.6, x + (tall ? side * m * 0.42 : j ? m * 0.42 : 0), h * 0.2],
-        // Low over the water, so neither crosses the sun or the moon.
-        [41.9, x + side * m * 0.1, h * (tall ? 0.45 : 0.385) + j * 0.02 * m],
-        [43.3, x + side * m * 0.12, h * (tall ? 0.45 : 0.375) + j * 0.02 * m],
-        [45, x + side * m * 0.364, h * (tall ? 0.347 : 0.252)],
-        [49.1, x + side * m * 0.301, h * (tall ? 0.326 : 0.13) + j * 0.035 * m],
-        [53.14, x + side * m * 0.304, h * (tall ? 0.351 : 0.108)],
-        [55.5, x + side * m * 0.13, h * (tall ? 0.32 : 0.385) + j * 0.02 * m],
-        [57.3, x + side * m * 0.12, h * (tall ? 0.32 : 0.375) + j * 0.02 * m],
-        [59.5, x + side * m * 0.329, h * 0.143 + j * 0.03 * m],
-        [64.6, x + side * m * 0.258, h * (tall ? 0.285 : 0.194)],
-        [
-          68.7,
-          x + side * m * 0.326,
-          h * (tall ? 0.312 : 0.153) + 0.031 * m * j,
-        ],
-        [70.59, x + side * m * 0.239, h * 0.537],
-        [finish, x + side * m * 0.077, sill],
-        [77, x + side * m * 0.077, sill],
-      ];
-      let n = max(
-        1,
-        spots.findIndex((v) => v[0] > t),
+      // [arrive, leave, x, y, sits]. Phones keep the pair at the two edges, on
+      // things that belong to the scene; laptops use the open space beside the
+      // couple. They never pass in front of a person.
+      type Stop = [number, number, number, number, boolean?];
+      const hBase = h * 0.72 + tilt * 0.61 * h,
+        hOff =
+          w *
+          (0.055 * (1 - E(30, 35.6)) +
+            0.95 * (1 - E(30.5, 32.75)) -
+            0.055 * E(36, 40.5)),
+        nightV = h * ((1 - E(43, 46)) * 0.5 + E(53, 55.5) * 0.54),
+        railTop = 0.647 * h + nightV,
+        wPull = E(59.7, 65.21),
+        wW = mix(
+          tall ? min(w * 1.445, h * 0.63) : min(w * 0.758, h * 1.025),
+          max(w * 1.89, h * 2.75),
+          1 - wPull,
+        ),
+        wGround =
+          h *
+          ((tall ? 0.617 : 0.714) +
+            0.137 * (1 - wPull) +
+            0.048 * E(69.2, 71.6)),
+        wMid = x + (wide ? 0.15 : 0.09) * w * wPull,
+        roof = (u: number, v: number): [number, number] => [
+          wMid + (u - 0.5) * wW,
+          wGround - 0.476 * wW + v * 0.5 * wW,
+        ];
+      const urn = min(w * 0.207, m * 0.22);
+      const stops: Stop[] = tall
+        ? [
+            [31.4, 31.4, x + side * 0.41 * w, 0.35 * h],
+            [32.9, 32.9, x + side * 0.43 * w, 0.4 * h],
+            [
+              33.9,
+              40.2,
+              x + side * 0.442 * w + hOff,
+              hBase + 0.08 * h - urn * 1.1,
+              true,
+            ],
+            [41.3, 41.3, x + side * 0.42 * w, 0.36 * h],
+            [42.3, 43.2, x + side * 0.13 * w, 0.4 * h],
+            [44.6, 44.6, x + side * 0.4 * w, 0.27 * h],
+            [
+              45.4,
+              53.1,
+              x + side * 0.42 * w,
+              lanternY + 0.074 * m + nightV * 0.55,
+              true,
+            ],
+            [54.3, 54.3, x + side * 0.4 * w, 0.27 * h],
+            [55.4, 57.2, x + side * 0.13 * w, 0.36 * h],
+            [59.6, 60.5, x + side * 0.33 * w, 0.143 * h],
+            j
+              ? [65.3, 69.6, ...roof(0.64, 0.145), true]
+              : [
+                  65.3,
+                  69.6,
+                  wMid - 0.247 * wW - 0.2 * 0.309 * wW,
+                  wGround - 0.77 * 0.309 * wW * 0.757,
+                  true,
+                ],
+          ]
+        : [
+            [31.6, 31.6, w * (j ? 0.42 : 0.3), 0.26 * h],
+            [
+              33.2,
+              40.2,
+              w * (j ? 0.265 : 0.215) + hOff * 0.4,
+              hBase - 0.121 * h,
+              true,
+            ],
+            [42.2, 43.2, x + side * 0.12 * m, 0.4 * h],
+            [44.4, 44.4, w * (j ? 0.9 : 0.27), 0.33 * h],
+            [45.4, 53.1, w * (j ? 0.87 : 0.33), railTop, true],
+            [54.2, 54.2, w * (j ? 0.88 : 0.3), 0.36 * h],
+            [55.4, 57.2, x + side * 0.13 * m, 0.4 * h],
+            [59.6, 60.5, x + side * 0.329 * m, 0.143 * h],
+            [65.3, 69.6, ...roof(j ? 0.8 : 0.2, 0.392), true],
+          ];
+      stops.unshift([start, start, target, railY]);
+      stops.push(
+        [70.7, 70.7, x + side * m * 0.239, h * 0.33],
+        [finish, 99, x + side * m * 0.077, sill, true],
       );
-      const A = spots[n - 1],
-        B = spots[n],
-        p = E(A[0], B[0]);
-      a = mix(A[1], B[1], p);
-      b = mix(A[2], B[2], p);
-      width = m * (0.087 + 0.071 * E(69.7, 72.5));
-      if (t < start + 0.5) launch(start);
-      else if (t > finish) perch(width);
-      else if (t > finish - 0.57) land(finish, width);
-      else if (t < 32.5) heading = true;
-      opacity = 1 - pulse(45.4, 45.9, 47.4, 47.95);
+      const n = stops.findIndex((v) => v[1] > t),
+        B = stops[n],
+        A = stops[n - 1];
+      const big = m * (tall ? 0.105 : 0.082);
+      width = mix(big, m * 0.158, E(69.7, 72.5));
+      if (t >= B[0]) {
+        a = B[2];
+        b = B[3];
+        if (B[4]) perch(width);
+      } else {
+        const p = E(A[1], B[0]);
+        a = mix(A[2], B[2], p);
+        b = mix(A[3], B[3], p);
+        heading = Math.abs(B[2] - A[2]) > 0.03 * w ? B[2] > A[2] : side === -1;
+        if (t < A[1] + 0.5 && (A[4] || n === 1)) launch(A[1]);
+        else if (B[4] && t > B[0] - 0.57) {
+          land(B[0], width);
+          heading = side === -1;
+        }
+      }
+      if (n === 1 || t < start + 0.5)
+        width = mix(perched, width, E(start, 31.6));
+      opacity = 1 - pulse(45.2, 45.7, 47.55, 48.05);
     }
     if (kind === "Wingbeat") {
-      let sway = pulse(31.1, 33.8, 68.8, 71.3);
-      a += sway * 0.049 * m * sin(1.17 * s + j);
-      b += sway * 0.035 * m * cos(1.13 * s + j);
       b += m * 0.009 * sin(3 * s + j);
       a += m * 0.008 * cos(2 * s + j);
     }

@@ -8,7 +8,9 @@ try {
     hasTouch: true,
     deviceScaleFactor: 2,
   });
-  const times = [0, 5, 15, 24, 32, 45, 60, 75];
+  const times = await p.evaluate(() =>
+    [0, 5, 15, 24, 32, 45, 60, 75].map(window.__film.playAt),
+  );
   for (let i of [1, 2, 3, 4, 5, 6, 7, 0]) {
     await p.tap("#menu");
     await p.locator("nav button").nth(i).tap();
@@ -16,7 +18,7 @@ try {
       (t) => Math.abs(window.__film.time - t) < 0.015,
       times[i],
     );
-    await p.waitForTimeout(720);
+    await p.waitForTimeout(900);
     assert.equal(
       await p.getAttribute(
         "nav button:nth-child(" + (i + 1) + ")",
