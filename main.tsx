@@ -34,26 +34,27 @@ const marks = [
   times = scenes.map(playAt);
 // The narration. [from, to, where, words] in scene time; styles are in style.css.
 const tale: [number, number, string, string][] = [
-  [4.3, 9.1, "shore", "A million miles apart,\nyet somehow always aligned."],
-  [10.2, 13.1, "shore", "So two birds took flight,"],
-  [
-    14.1,
-    17.2,
-    "globe",
-    "over oceans and mountains,\nthrough daylight and stars,",
-  ],
-  [17.6, 20.9, "globe", "to meet at one place\nthey would both call home."],
-  [23.7, 26, "sky", "And in Delhi,\ntheir two paths became one."],
-  [41.9, 43.9, "dusk", "Then the sun made way for the moon,"],
-  [54.9, 57.3, "dusk", "And when the morning came,"],
+  [4.3, 9.1, "shore", "Two shores, two skies,\none sea between,"],
+  [10.2, 13.1, "shore", "two birds took wing\nat the day’s last gleam,"],
+  [14.1, 17.2, "globe", "past sleeping hills\nand silver foam,"],
+  [17.6, 20.9, "globe", "each one certain\nthe other was home."],
+  [23.7, 26, "sky", "In Delhi, at last,\ntheir wings came to rest."],
+  [41.7, 44, "dusk", "The sun bowed low\nfor the moon to speak:"],
+  [54.9, 57.4, "dusk", "and morning came\nin its wedding dress."],
 ];
 const captions = [
   {
-    line: "It all begins in gold.",
+    line: "Gold on her fingers, gold on his cheek,",
     when: "Saturday, 23 January 2027 · 12 noon",
   },
-  { line: "and a promise was made.", when: "Saturday, 23 January 2027 · 6 pm" },
-  { line: "forever began.", when: "Sunday, 24 January 2027 · 10 am" },
+  {
+    line: "a ring, a dance, a whispered yes,",
+    when: "Saturday, 23 January 2027 · 6 pm",
+  },
+  {
+    line: "Two hands folded, one life begun.",
+    when: "Sunday, 24 January 2027 · 10 am",
+  },
 ];
 const mapLink = (e: (typeof events)[number]) =>
   "https://www.google.com/maps/dir/?api=1&destination=" +
@@ -202,15 +203,16 @@ function App() {
         ))}
         <div className="copy" id="end">
           <h2>
-            Every story needs its people.
+            The lamps are lit, the garlands too,
             <br />
-            This one needs you.
+            and all that’s missing is you.
           </h2>
           <Fleur />
           <time aria-label="Time until 23 January 2027, midnight IST"></time>
           <i>
-            We look forward to your presence
-            <br className="mobile" /> and blessings
+            Come, bless us with your presence,
+            <br />
+            and be part of our forever.
           </i>
           <div className="parents">
             With love,
@@ -378,7 +380,7 @@ function draw() {
   const text = [
     vis(27.6, 28.6, 29.8, 30.4),
     vis(36.7, 37.7, 40.1, 41),
-    vis(50.9, 51.7, 53.2, 53.9),
+    vis(51.3, 52, 53.2, 53.9),
     vis(65.6, 66.6, 69.3, 70.1),
     ...tale.map(([a, b]) => vis(a, a + 0.7, b - 0.7, b)),
   ];

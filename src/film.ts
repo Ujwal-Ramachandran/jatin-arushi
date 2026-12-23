@@ -11,6 +11,7 @@ const holds: [number, number, number?][] = [
   [39.2, 4], // Haldi details
   [42.8, 0.8], // sun gives way to moon
   [46.68, 5.6, 0.5], // the ring exchange
+  [50.4, 0.9, 0.85], // her turn
   [52.6, 4.8], // Engagement details
   [56, 0.6], // morning
   [68.95, 3.5], // Wedding details
@@ -70,7 +71,7 @@ const scenes: [number, RegExp][] = [
   [30.4, /^08\//],
   [40.4, /^06\//],
   [43, /^(09|M)\/|^T\/ring|^Motion/],
-  [57.2, /^(05|10)\/|^T\/greet/],
+  [57.2, /^(05|10|N)\/|^T\/greet/],
   [69.1, /^11\//],
 ];
 const sceneOf = (k: string) => scenes.findIndex((g) => g[1].test(k));
@@ -136,7 +137,11 @@ export async function load(progress: (fraction: number) => void) {
 // In-between drawings: "08/Jatin/2-3/1" sits between poses 2 and 3.
 const between: Record<string, number> = {};
 for (const k of Object.keys(sizes)) {
-  const m = k.match(/^(.*\d-\d+)\/\d+$/) || k.match(/^(T\/\w+)\/\d+$/);
+  const m =
+    k.match(/^(.*\d-\d+)\/\d+$/) ||
+    k.match(
+      /^(T\/\w+|02\/(?:Walk|Settle)|07\/Smile[AJ]|08\/Joy[AJ]|M\/(?:turn|end)|N\/\w+)\/\d+$/,
+    );
   if (m) between[m[1]] = (between[m[1]] || 0) + 1;
 }
 /** Event text on screen. Petals stay clear of it. */
@@ -149,7 +154,8 @@ export const quiet: {
 }[] = [];
 const layer = document.createElement("canvas"),
   blurA = document.createElement("canvas"),
-  blurB = document.createElement("canvas");
+  blurB = document.createElement("canvas"),
+  castC = document.createElement("canvas");
 export function render(
   screen: CanvasRenderingContext2D,
   w: number,
@@ -222,14 +228,16 @@ export function render(
     W: number,
     H: number,
     keep = 0.5,
+    drift = 0,
   ) {
+    // drift (-1 to 1) slides the picture sideways, for slow clouds
     const im = images[key],
-      z = max(W / im.width, H / im.height),
+      z = max(W / im.width, H / im.height) * (drift ? 1.09 : 1),
       sw = W / z,
       sh = H / z;
     c.drawImage(
       im,
-      (im.width - sw) / 2,
+      ((im.width - sw) / 2) * (1 + drift),
       (im.height - sh) * keep,
       sw,
       sh,
@@ -393,24 +401,81 @@ export function render(
       }
     });
   }
+  // Where the couple's faces are, so petals pass beside them.
+  let faceX = x;
+  const beside = (X: number, Y: number) =>
+    max(
+      ease(abs(X - faceX), 0.19 * m, 0.29 * m),
+      1 - ease(Y / h, 0.2, 0.3) * (1 - ease(Y / h, 0.66, 0.74)),
+    );
+  const clouds = sin(s * 0.05) || 0.001;
+  /** Grounds whatever `draw` paints: a soft shadow falling away from the light
+   * behind it, and a faint reflection where the floor is polished. */
+  function grounded(
+    draw: () => void,
+    footY: number,
+    o: {
+      len?: number;
+      skew?: number;
+      dark?: number;
+      tone?: string;
+      shine?: number;
+    },
+  ) {
+    const k = 5,
+      { len = 0.24, skew = 0, dark = 0.3, tone = "#3b1608", shine = 0 } = o;
+    castC.width = Math.ceil(w / k);
+    castC.height = Math.ceil(h / k);
+    const g = castC.getContext("2d")!,
+      keep = c;
+    g.setTransform(1 / k, 0, 0, 1 / k, 0, 0);
+    c = g;
+    draw();
+    c = keep;
+    const flip = (l: number, sk: number, a: number) => {
+      c.save();
+      c.beginPath();
+      c.rect(-w, footY - 0.004 * h, 3 * w, h);
+      c.clip();
+      c.globalAlpha *= a;
+      c.transform(1, 0, -sk, -l, sk * footY, footY * (1 + l));
+      c.imageSmoothingQuality = "high";
+      c.drawImage(castC, 0, 0, w, h);
+      c.restore();
+    };
+    // both fade with distance from the feet
+    const fade = g.createLinearGradient(0, footY, 0, footY - 0.42 * h);
+    fade.addColorStop(0, "#000");
+    fade.addColorStop(1, "#0000");
+    g.globalCompositeOperation = "destination-in";
+    g.fillStyle = fade;
+    g.fillRect(0, 0, w, h);
+    if (shine) flip(0.9, 0, shine);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = tone;
+    g.fillRect(0, 0, w, h);
+    flip(len, skew, dark);
+  }
   function petal(
     type: string,
+    i: number,
     X: number,
     Y: number,
     size: number,
     ang: number,
+    tip: number,
+    a = 1,
   ) {
-    let a = 1;
     for (const q of quiet) {
       const gap = max(q.x - X, X - q.x - q.w, q.y - Y, Y - q.y - q.h);
       a = min(a, 1 - q.a * (1 - ease(gap, 0.02 * m, 0.07 * m)));
     }
     alpha(a, () =>
       put(
-        "fx/" + type,
+        "fx/" + type + "/" + (1 + (i % 3)),
         X,
         Y,
-        size * (0.4 + 0.6 * abs(sin(ang))),
+        size * (0.38 + 0.62 * abs(cos(tip))),
         size,
         0.5,
         false,
@@ -418,18 +483,26 @@ export function render(
       ),
     );
   }
+  // Loose petals rock from side to side as they fall, slower at each turn.
   function petals(n: number, phase: number, kind: string) {
     for (let i = 0; i < n; i++) {
-      let q = (seed(i) + phase * (0.13 + 0.095 * seed(i + 22))) % 1;
-      let X =
-        w * seed(i * 3) + m * (0.064 * sin(7 * q + i) + 0.02 * sin(i * 13 + s));
-      if (abs(X - x) < 0.2 * m && q > 0.3 && q < 0.64) continue;
+      const q = (seed(i) + phase * (0.07 + 0.06 * seed(i + 22))) % 1,
+        rock = 2 * PI * q * (2.2 + 1.6 * seed(i + 9)) + i;
+      const size = m * (0.02 + 0.021 * seed(i + 55)),
+        X =
+          w * (1.1 * seed(i * 3) - 0.05) +
+          m * 0.055 * sin(rock) +
+          m * 0.03 * sin(0.31 * s + i),
+        Y = (q * 1.22 - 0.11) * h - 0.012 * m * cos(2 * rock);
       petal(
-        i % 6 ? kind : "petal-white",
+        i % 5 ? kind : "petal-white",
+        i,
         X,
-        (q * 1.25 - 0.12) * h,
-        m * (i % 7 ? 0.014 + 0.018 * seed(i + 55) : 0.052),
-        q * 9 + i * 43,
+        Y,
+        size,
+        0.85 * cos(rock) + i * 2.4,
+        rock * 0.5 + i,
+        beside(X, Y),
       );
     }
   }
@@ -448,14 +521,57 @@ export function render(
   function orb(sun: boolean, soft = 1) {
     const [a, b] = orbAt(sun ? sunTurn : moonTurn),
       size = m * (sun ? (tall ? 0.2 : 0.215) : tall ? 0.15 : 0.135);
+    const low = ease(b, 0.32 * h, 0.58 * h);
     glow(
       a,
       b,
-      size * 1.25,
+      size * (1.25 + 0.9 * low),
       sun ? "#ffe39a" : "#dfe6ff",
       (sun ? 0.55 : 0.3) * soft,
     );
+    if (sun && low > 0) glow(a, b, size * 2.6, "#ff8a45", 0.42 * low * soft);
     put(sun ? "06/Sun" : "06/Moon", a, b, size);
+  }
+  /** A path of light on the water, under the light that makes it. */
+  function lightPath(
+    a: number,
+    top: number,
+    H: number,
+    sun: boolean,
+    on: number,
+  ) {
+    if (on <= 0) return;
+    const tone = sun ? "#ffcf7d" : "#f3f1ff";
+    c.save();
+    c.beginPath();
+    c.rect(0, top, w, H);
+    c.clip();
+    c.save();
+    c.translate(a, top);
+    c.scale(0.42, 1);
+    glow(0, 0.1 * H, H * 0.95, tone, 0.34 * on);
+    c.restore();
+    c.fillStyle = tone;
+    const n = 54;
+    for (let j = 0; j < n; j++) {
+      const f = (j + 0.5) / n,
+        d = f ** 1.35,
+        wave = 0.5 + 0.5 * sin(s * (1.1 + seed(j)) + j * 2.3),
+        r = m * (0.012 + 0.11 * d) * (0.35 + 0.65 * wave);
+      c.globalAlpha = on * (0.62 - 0.45 * d) * (0.45 + 0.55 * wave);
+      c.beginPath();
+      c.ellipse(
+        a + m * (0.006 + 0.035 * d) * sin(j * 5.1 + 0.5 * s),
+        top + d * H * 0.92 + 1,
+        r,
+        max(0.7, H * (0.0025 + 0.006 * d)),
+        0,
+        0,
+        7,
+      );
+      c.fill();
+    }
+    c.restore();
   }
   // One drawing at a time. Between two poses the in-between drawings play.
   function morph(
@@ -474,6 +590,14 @@ export function render(
     if (i === 0) return put(k + "/" + from, ...at);
     if (i === n + 1) return put(k + "/" + to, ...at);
     put(path + "/" + (path === fwd ? i : n + 1 - i), ...at);
+  }
+  /** One numbered drawing out of a folder. */
+  function cel(
+    k: string,
+    i: number,
+    ...at: [number, number, number, number?, number?, boolean?, number?]
+  ) {
+    put(k + "/" + i, ...at);
   }
   function pose(
     k: string,
@@ -647,26 +771,52 @@ export function render(
     }
     const ch = min(0.48 * h, world * 0.655) * (1 - 0.13 * apart);
     for (let j of [0, 1]) {
-      // On a phone he walks as the camera reaches him.
-      const from = j ? (tall ? 5.5 : 3) : 2.6,
-        until = from + 3.5,
-        go = clamp((t - from) / (until - from));
-      const a = cx(j ? 1.075 - 0.253 * go : -0.07 + 0.254 * go);
+      // Each step covers exactly the ground between two footfalls, so a planted
+      // foot stays where it lands. On a phone he walks as the camera reaches him.
+      const from = j ? (tall ? 5.7 : 3.1) : 3.1,
+        until = from + 3,
+        go = 1 - (1 - clamp((t - from) / 3)) ** 1.3;
       const root = floor + h * (tall ? 0.097 : 0.137),
-        sc = ch * (j ? 1.034 : 1);
-      const v = go * 8,
-        up = max(until + 0.7, 8.7);
-      let f = 1 + v + E(until, until + 0.5) + 2 * E(up, up + 1);
-      shadow(a, root, 0.185 * sc);
-      pose(
-        k(j ? "Jatin" : "Arushi"),
-        f,
-        a,
-        root + 0.002 * m * sin(PI * v),
-        (sc * 416) / 680,
-        sc,
-        0.963,
-      );
+        sc = ch * (j ? 1.034 : 1),
+        px = sc / 680;
+      const reachOf = j ? 520 : 3 * 173 + 82,
+        d = go * reachOf,
+        a = cx(j ? 0.822 : 0.184) + (j ? 1 : -1) * (reachOf - d) * px;
+      const spot = [a, root, (sc * 416) / 680, sc, 0.963] as const,
+        up = max(until + 0.6, 8.7),
+        look = 10 + 2 * E(up, up + 1.1);
+      const at = (table: number[], v: number) => {
+        let i = 0;
+        while (i < table.length - 2 && v >= table[i + 1]) i++;
+        return i + clamp((v - table[i]) / (table[i + 1] - table[i]));
+      };
+      const draw = () => {
+        if (go >= 1) pose(k(j ? "Jatin" : "Arushi"), look, ...spot);
+        else if (j)
+          pose(
+            k("Jatin"),
+            1 + at([0, 45, 90, 200, 206, 255, 290, 415, 430, 520], d),
+            ...spot,
+          );
+        else if (d < 3 * 173) {
+          const step = Math.floor(d / 173),
+            f = Math.round(3 * at([0, 52, 102, 130, 173], d % 173));
+          cel(k("Walk"), (((step + 1) % 2) * 12 + f) % 24, ...spot);
+        } else {
+          const f = Math.round((5 * (d - 3 * 173)) / 82);
+          if (f === 0) cel(k("Walk"), 0, ...spot);
+          else if (f > 4) pose(k("Arushi"), 10, ...spot);
+          else cel(k("Settle"), f, ...spot);
+        }
+      };
+      shadow(a, root, 0.15 * sc, 0.42);
+      grounded(draw, root, {
+        skew: ((a - cx(0.5)) / world) * 1.1,
+        len: 0.34,
+        dark: 0.34,
+        tone: "#3b1a2c",
+      });
+      draw();
     }
     const sc = min(world * 0.26, h * 0.355);
     put(
@@ -891,13 +1041,14 @@ export function render(
     const q = 1 - reveal;
     const k = (v: string) => "07/" + v;
     const lake = h * (0.52 + 0.29 * q);
-    cover("Sh/Dusk", 0, 0, w, lake + 1, 1);
+    cover("Sh/Dusk", 0, 0, w, lake + 1, 1, clouds);
     wash(0, lake, "#fff0cd", 0.79);
     cover("Sh/Lake", 0, lake - 2, w, h * 0.34, 0);
     ripple(lake, h * 0.24, 0.55);
     band("Sh/Shore", x - w * slide * 0.06, lake + 0.005 * h, h * 0.154, 1);
-    let tw = min(w * 0.95, h * (tall ? 0.5 : 0.86)) * (1 + 0.28 * q),
-      ex = x + (tall ? 0.09 : 0.21) * w * reveal - 0.3 * w * slide;
+    let tw = min(w * (tall ? 0.82 : 0.88), h * (tall ? 0.44 : 0.86)) * (1 + 0.28 * q),
+      // Phone: the temple stands left of centre, so its steps lead into open sky.
+      ex = x + (tall ? -0.115 : 0.19) * w * reveal - 0.3 * w * slide;
     c.save();
     c.beginPath();
     c.rect(0, 0, w, railY + h * 0.081);
@@ -911,6 +1062,8 @@ export function render(
       1,
     );
     c.restore();
+    // Evening haze gathers at the foot of the temple and sets it back.
+    wash(railY + 0.02 * h, railY - 0.16 * h, "#ffd3b4", 0.5);
     band("Sh/Rose-hedge", x - 0.05 * w * slide, lake + h * 0.02, h * 0.07, 1);
     const bw = max(w, h * 0.98) * (0.972 + 1.31 * q) * 1.12;
     put(k("Bridge"), bx, railY - 0.036 * bw, bw, 0, 0);
@@ -921,31 +1074,57 @@ export function render(
     const pair = min(w * 0.92, h * 0.647) * (1 + 0.58 * q),
       foot = h * (0.902 + 1.02 * q);
     const sy = foot - pair * (1060 / 1460);
-    shadow(bx, foot, pair * 0.56);
-    put(k("Bench"), bx, sy + (609 * pair) / 1460, (pair * 1440) / 1460, 0, 0);
     const jf = 1 + E(26.8, 27.39) + E(27.42, 28.14) + E(28.15, 28.85);
     const af = 1 + E(26.3, 26.96) + E(27.25, 27.9) + E(28.06, 28.65);
-    pose(k("Jatin"), jf, bx, sy, pair, 0, 0);
-    pose(k("Arushi"), af, bx, sy, pair, 0, 0);
-    const look = 1.5 - 0.5 * cos(s * 1.1);
-    if (tall) {
-      // On a phone the peacock struts along the bridge above the couple.
-      const step = E(26.7, 28.7),
-        pw = 0.32 * w;
-      pose(
-        k("Peacock"),
-        look,
-        bx + w * mix(-0.78, -0.31, step),
-        railY + 0.05 * pw - abs(sin(step * 14)) * 0.02 * pw * (1 - step),
+    // She smiles first, then he does.
+    const since = playAt(t) - playAt(28.72),
+      sheSmiles = Math.round(between["07/SmileA"] * ease(since, 0, 0.55)),
+      heSmiles = Math.round(between["07/SmileJ"] * ease(since, 0.5, 1.15));
+    const seated = () => {
+      put(k("Bench"), bx, sy + (609 * pair) / 1460, (pair * 1440) / 1460, 0, 0);
+      if (heSmiles) cel(k("SmileJ"), heSmiles, bx, sy, pair, 0, 0);
+      else pose(k("Jatin"), jf, bx, sy, pair, 0, 0);
+      if (sheSmiles) cel(k("SmileA"), sheSmiles, bx, sy, pair, 0, 0);
+      else pose(k("Arushi"), af, bx, sy, pair, 0, 0);
+    };
+    shadow(bx, foot, pair * 0.56);
+    grounded(seated, foot - 0.012 * pair, {
+      len: 0.2,
+      skew: -0.12,
+      dark: 0.24,
+      tone: "#5b2414",
+      shine: 0.1,
+    });
+    seated();
+    // The peacock strolls in: along the bridge on a phone, beside the bench on
+    // a laptop. His feet are timed to the ground he covers.
+    const pw = tall ? 0.3 * w : m * 0.36,
+      stroll = E(26.4, 29.1),
+      left = (1 - stroll) * (tall ? 0.42 * w : 0.36 * w),
+      strut = 1 + ((Math.floor(left / (0.165 * pw)) * 3 + 2) % 4),
+      px = tall ? bx + 0.335 * w + left : bx - 0.345 * w - left,
+      py = tall ? railY + 0.012 * h : foot - 0.035 * h;
+    const bird = () =>
+      put(
+        k("Strut/" + strut),
+        px,
+        py + 0.055 * pw,
         pw,
+        0,
+        1,
+        tall,
+        0.008 * sin(0.9 * s),
       );
-    } else {
-      const pw = m * 0.36,
-        px = bx - 0.35 * w,
-        py = foot - 0.03 * h;
-      shadow(px, py, pw * 0.54);
-      pose(k("Peacock"), look, px, py + 0.038 * pw, pw);
-    }
+    if (!tall)
+      grounded(bird, py, {
+        len: 0.2,
+        skew: -0.3,
+        dark: 0.26,
+        tone: "#5b2414",
+        shine: 0.1,
+      });
+    shadow(px, py + 0.004 * h, pw * 0.4, 0.34);
+    bird();
     const treeW = min(w * 0.72, h * 0.72) * (1 + 0.58 * q);
     put(
       k("Bougainvillea"),
@@ -988,7 +1167,7 @@ export function render(
       off = w * (0.055 * a + 0.95 * (1 - E(30.5, 32.75)) - 0.055 * q);
     const baseY = h * (0.72 + tilt * 0.61);
     const X = x + off;
-    cover("Sh/Noon", 0, 0, w, baseY + 1, 1);
+    cover("Sh/Noon", 0, 0, w, baseY + 1, 1, clouds);
     orb(true, 1.2);
     wash(0, h * 0.58, "#fff4dc", 0.3);
     band("Sh/Shore", x + off * 0.4, baseY, h * 0.225, 1);
@@ -1049,13 +1228,51 @@ export function render(
       (0.968 + 0.05 * p - 0.072 * q);
     const ux = x + (wide ? 0.097 * w : W * 0.039) + off,
       foot = baseY + 0.193 * h;
+    faceX = ux;
     const touch = E(33.93, 34.6),
       release = E(35.78, 36.23);
     const af = 1 + E(32.56, 33.16) + touch - release,
       rest = E(36.25, 36.78);
     const jf = 1 + E(32.93, 33.68) + E(33.95, 34.5) + E(35.9, 36.47);
-    shadow(ux - W * 0.18, foot - 0.016 * W, W * 0.221);
-    shadow(ux + W * 0.136, foot - W * 0.025, W * 0.148);
+    // Laughter: a smile, a laugh, and more of it for as long as they stand there.
+    const again = (d: number) => {
+      const c = (s + d) % 6.5;
+      return E(38.6, 39) * ease(c, 3, 3.4) * (1 - ease(c, 4.7, 5.2));
+    };
+    const joy = (from: number, d: number) =>
+      E(from, from + 0.42) *
+      (1 + max(E(from + 0.45, from + 0.8) * (1 - E(38, 38.5)), again(d)));
+    const joyJ = joy(36.5, 0),
+      joyA = joy(36.82, 0.35);
+    const laughing = (k: string, v: number, one: number, sway: number) =>
+      cel(
+        k,
+        Math.round(v <= 1 ? v * one : one + (v - 1) * (between[k] - one)),
+        ux,
+        foot,
+        W,
+        0,
+        1,
+        false,
+        0.005 * sin(5.2 * s + sway) * max(0, v - 1),
+      );
+    const couple = () => {
+      if (joyJ > 0.13) laughing("08/JoyJ", joyJ, 4, 0);
+      else pose("08/Jatin", jf, ux, foot, W);
+      if (joyA > 0.11) laughing("08/JoyA", joyA, 5, 1.2);
+      else if (rest > 0)
+        morph("08/Arushi", "02", "04", rest, ux, foot, W, 0, 1);
+      else pose("08/Arushi", af, ux, foot, W);
+    };
+    shadow(ux - W * 0.18, foot - 0.016 * W, W * 0.2);
+    shadow(ux + W * 0.136, foot - W * 0.025, W * 0.13);
+    grounded(couple, foot - 0.022 * W, {
+      len: 0.22 + 0.5 * tilt,
+      skew: (tall ? 0.12 : 0.26) + 0.7 * tilt,
+      dark: 0.27,
+      tone: "#6b3410",
+      shine: 0.09,
+    });
     const puff = E(35.45, 37.88);
     alpha(sin(puff * PI) * 0.87, () =>
       pose(
@@ -1068,24 +1285,45 @@ export function render(
         0.5,
       ),
     );
-    let laugh = pulse(35.9, 36.65, 37.56, 38.6) * 0.011 * sin(13 * s);
-    pose("08/Jatin", jf, ux, foot, W, W * (1080 / 1120 + laugh));
-    if (rest > 0) morph("08/Arushi", "02", "04", rest, ux, foot, W, 0, 1);
-    else pose("08/Arushi", af, ux, foot, W);
+    couple();
     spark(29, "#ffda61af");
-    // A fountain of marigolds that keeps going for as long as the guest stays.
+    // Marigold petals burst up from both lower corners, slow at the top, then
+    // rock their way down. They keep coming for as long as the guest stays.
     alpha(E(35.6, 36.6) * (1 - E(40.2, 41.2)), () => {
-      for (let i = 0; i < 40; i++) {
-        const u = (seed(i) + s * (0.19 + 0.12 * seed(i + 5))) % 1;
-        let X0 =
-          ux +
-          (i % 2 ? -1 : 1) * (m * (0.16 + 0.22 * seed(i + 7)) + 0.24 * m * u) +
-          0.06 * m * sin(8 * u + i);
-        let Y0 = h * (1.06 - (0.53 + seed(i + 6) * 0.58) * 4 * u * (1 - u));
-        petal("marigold", X0, Y0, m * (i % 5 ? 0.026 : 0.048), u * 11 + i);
+      for (let i = 0; i < 54; i++) {
+        const u = (seed(i) + s * (0.1 + 0.055 * seed(i + 5))) % 1,
+          rise = 0.24 + 0.08 * seed(i + 2),
+          side = i % 2 ? 1 : -1,
+          up = clamp(u / rise),
+          down = clamp((u - rise) / (1 - rise)),
+          rock = down * (9 + 6 * seed(i + 4)) + i;
+        const reachIn = w * (0.02 + 0.34 * seed(i + 7)) + m * 0.05,
+          top = h * (0.12 + 0.5 * seed(i + 6));
+        const X0 =
+          x +
+          side *
+            (0.54 * w -
+              reachIn * (1 - (1 - up) ** 2) -
+              0.1 * w * down * seed(i + 8)) +
+          0.05 * m * down ** 0.5 * sin(rock);
+        const Y0 = mix(
+          h * 1.05 - (h * 1.05 - top) * (1 - (1 - up) ** 2.4),
+          h * 1.08,
+          down ** 1.25,
+        );
+        petal(
+          "marigold",
+          i,
+          X0,
+          Y0 - 0.01 * m * cos(2 * rock) * min(1, 4 * down),
+          m * (0.021 + 0.026 * seed(i + 3)),
+          0.8 * cos(rock) + i + 4 * up * side,
+          rock * 0.5 + 7 * up,
+          beside(X0, Y0),
+        );
       }
     });
-    alpha(E(35.95, 37), () => petals(37, s, "marigold"));
+    alpha(E(35.95, 37), () => petals(26, s, "marigold"));
     for (let sign of [-1, 1]) {
       let d = m * 0.132,
         ox = x + sign * x + off * 1.2;
@@ -1101,6 +1339,11 @@ export function render(
           0.03 * sin(s + i),
         );
     }
+    // The light turns golden before the sun goes.
+    alpha(0.5 * E(39.6, 42.2), () => {
+      c.globalCompositeOperation = "multiply";
+      fill("#ffb27a");
+    });
   }
   // The sky, hills and lake stay registered as the light changes.
   function twilight(dawn = false) {
@@ -1112,10 +1355,23 @@ export function render(
     const times = ["01-Sunset", "02-Twilight", "03-Night"].map(
         (n) => "06/" + n + "/wide-",
       ),
-      mixIn = [1, ease(q, 0, 0.55), ease(q, 0.47, 1)];
+      mixIn = [1, ease(q, 0.04, 0.62), ease(q, 0.4, 1)];
     times.forEach((key, i) =>
       alpha(mixIn[i], () => cover(key + "Sky", 0, 0, w, level + 3, 1)),
     );
+    // The horizon burns where the sun is, and cools once it has gone.
+    {
+      const [a, b] = orbAt(sunTurn),
+        near =
+          ease(b, 0.12 * h, level - 0.04 * h) *
+          (1 - ease(b, level + 0.02 * h, level + 0.3 * h));
+      c.save();
+      c.translate(a, level);
+      c.scale(1.9, 1);
+      glow(0, 0, 0.62 * m, "#ff9350", 0.62 * near);
+      c.restore();
+      wash(level, level - 0.3 * h, "#ffa777", 0.42 * near);
+    }
     // Behind the hills, so they truly set and rise.
     for (const sun of [true, false]) {
       const [, b] = orbAt(sun ? sunTurn : moonTurn);
@@ -1139,25 +1395,21 @@ export function render(
           point(a * w, b * h, m * (0.0014 + 0.0015 * seed(i + 8)), "#fff9de"),
       );
     }
-    // Their light on the water.
+    // Each light lays its own path, and takes it along as it sinks.
     for (const sun of [true, false]) {
       const [a, b] = orbAt(sun ? sunTurn : moonTurn);
-      alpha(1 - ease(b, level - 0.25 * h, level), () => {
-        for (let j = 0; j < 29; j++) {
-          const f = j / 29,
-            r = 0.09 * m * (0.3 + 0.66 * seed(j)) * (1 - 0.6 * f);
-          c.fillStyle = sun ? "#ffd27a66" : "#fff4ce40";
-          c.fillRect(
-            a - r / 2 + 0.012 * m * sin(j * 7 + s),
-            level + 0.02 * h + f * 0.2 * h,
-            r,
-            max(1, 0.0025 * h),
-          );
-        }
-      });
+      lightPath(
+        a,
+        level + 0.012 * h,
+        h - level,
+        sun,
+        (sun ? 1 : 0.8) *
+          (1 - ease(b, level - 0.1 * h, level + 0.05 * h)) *
+          (sun && dawn ? 1 - E(57.2, 57.9) : 1),
+      );
     }
   }
-  // The dance and the greeting share one sheet of drawings; "00" is the turn.
+  // The dance and the greeting share one sheet of drawings.
   function dance(
     n: string,
     X: number,
@@ -1166,7 +1418,6 @@ export function render(
     H: number,
     anchor: number,
   ) {
-    if (n === "00") return put("M/00", X, Y, W, H, anchor);
     const i = +n - 1;
     c.drawImage(
       images.Motion,
@@ -1224,7 +1475,11 @@ export function render(
     const horizon = 0.516 * h + v;
     cover("09/Sky", 0, 0, w, horizon + 1, 1);
     orb(false);
+    // The last of the sunset, and the first of the morning.
+    wash(horizon, horizon - 0.34 * h, "#a4577d", 0.55 * (1 - E(43.6, 47)));
+    wash(horizon, horizon - 0.34 * h, "#7d5a9c", 0.5 * E(52.9, 55));
     cover("09/Water", 0, horizon - 2, w, h * 0.55, 0);
+    lightPath(orbAt(moonTurn)[0], horizon, 0.2 * h, false, 0.75);
     // The lit palace shows beside the couple, not behind the words.
     const ph = min(0.25 * h, w * 0.3);
     band(
@@ -1314,46 +1569,60 @@ export function render(
       px = x + (wide ? 0.13 * w : 0.018 * w * (1 - E(47.5, 50)));
     const a = 1 + E(44.6, 45.4) + E(46.08, 46.14) + E(47.34, 47.98);
     const p = E(48.12, 48.9);
-    const dx = m * 0.063 * sin((t - 48.15) * 1.42) * p;
-    shadow(px - 0.223 * W + dx, foot - 0.02 * W, 0.225 * W);
-    shadow(px + 0.214 * W + dx, foot - 0.023 * W, 0.18 * W);
-    const dancing = t >= 48.12;
-    alpha(dancing ? 0 : 1, () => {
-      pose("09/Jatin", a, px, foot, W);
-      pose("09/Arushi", a, px, foot, W);
-      glow(
-        px + W * 0.006,
-        foot - W * 0.59,
-        0.062 * W,
-        "#fff8d7",
-        0.7 * pulse(46.1, 46.54, 47.16, 47.87),
-      );
-    });
-    if (dancing) {
-      const width = W * (1 - 0.032 * p * sin((t - 48) * 2.62)),
-        fy = foot - 0.019 * W;
-      if (t < 48.72) strip("T/ring", (t - 48.12) / 0.6, px + dx, foot, width);
-      else {
-        // Raise hands, turn all the way round, lower hands.
-        const steps: [number, number, string, string][] = [
-          [48.95, 49.35, "01", "02"],
-          [49.5, 49.82, "02", "03"],
-          [49.86, 50.12, "03", "04"],
-          [50.12, 50.38, "04", "05"],
-          [50.38, 50.64, "05", "00"],
-          [50.64, 50.98, "00", "06"],
-          [51.4, 51.95, "06", "01"],
-        ];
-        const at = steps.filter((v) => t >= v[0]).pop();
-        const spot = [px + dx, fy, width, width, 0.963] as const;
-        if (!at) dance("01", ...spot);
-        else {
-          const u = (t - at[0]) / (at[1] - at[0]);
-          if (u >= 1) dance(at[3], ...spot);
-          else step(at[2], at[3], u, ...spot);
-        }
+    faceX = px;
+    const dancers = () => {
+      if (t < 48.12) {
+        pose("09/Jatin", a, px, foot, W);
+        pose("09/Arushi", a, px, foot, W);
+        return;
       }
-    }
+      const fy = foot - 0.019 * W,
+        spot = [px, fy, W, W, 0.963] as const,
+        // the turn is painted on a wider sheet, so her hair has room to fly
+        broad = [px, fy, (W * 498) / 418, W, 0.963] as const,
+        turn = between["M/turn"],
+        end = between["M/end"];
+      if (t < 48.72) strip("T/ring", (t - 48.12) / 0.6, px, foot, W);
+      else if (t < 48.95) dance("01", ...spot);
+      else if (t < 49.3) step("01", "02", (t - 48.95) / 0.35, ...spot);
+      else if (t < 49.38) dance("02", ...spot);
+      else if (t < 49.62) step("02", "03", (t - 49.38) / 0.24, ...spot);
+      // Once round, quick in the middle and easing out of it.
+      else if (t < 51.35)
+        cel(
+          "M/turn",
+          1 +
+            min(
+              turn - 1,
+              Math.floor(turn * mix((t - 49.62) / 1.73, E(49.62, 51.35), 0.35)),
+            ),
+          ...broad,
+        );
+      else if (t < 51.6) cel("M/turn", turn, ...broad);
+      else
+        cel(
+          "M/end",
+          1 + min(end - 1, Math.floor(end * E(51.6, 52.15))),
+          ...broad,
+        );
+    };
+    shadow(px - 0.223 * W, foot - 0.02 * W, 0.2 * W);
+    shadow(px + 0.214 * W, foot - 0.023 * W, 0.15 * W);
+    grounded(dancers, foot - 0.03 * W, {
+      len: 0.25,
+      skew: tall ? 0.14 : 0.3,
+      dark: 0.42,
+      tone: "#120718",
+      shine: 0.13,
+    });
+    dancers();
+    glow(
+      px + W * 0.006,
+      foot - W * 0.59,
+      0.062 * W,
+      "#fff8d7",
+      0.7 * pulse(46.1, 46.54, 47.16, 47.87),
+    );
     alpha(p, () => petals(12, s, "rose"));
   }
   function ringClose() {
@@ -1511,7 +1780,9 @@ export function render(
   function wedding() {
     const pull = E(59.7, 65.21),
       q = 1 - pull,
-      approach = E(63.2, 68),
+      // They walk at an even pace and slow only for the last step.
+      stroll = clamp((t - 62.6) / 3.85),
+      approach = mix(stroll, ease(stroll, 0, 1), 0.4),
       ex = E(69.2, 71.6);
     const center = x + (wide ? 0.15 : 0.09) * w * pull;
     const W = mix(
@@ -1521,14 +1792,14 @@ export function render(
     );
     const ground = h * ((tall ? 0.617 : 0.714) + 0.137 * q + 0.048 * ex);
     const top = ground - 0.476 * W;
-    cover("Sh/Noon", 0, 0, w, ground + 3, 1);
+    cover("Sh/Noon", 0, 0, w, ground + 3, 1, clouds);
     orb(true);
     wash(0, ground, "#ffd397", 0.33);
     band("Sh/Shore", x, ground, h * 0.24, 1);
     for (let j of [-1, 1])
       put(
         "05/Palms",
-        center + j * 0.438 * W,
+        center + j * (tall ? 0.438 : 0.4) * W,
         ground - 0.073 * W,
         W * 0.45,
         0,
@@ -1611,39 +1882,30 @@ export function render(
     for (let j of [-1, 1]) {
       lamp(center + j * 0.091 * W, ground - 0.006 * W, W * 0.148);
     }
+    // Warm air between the temple and the courtyard gives the distance.
+    wash(ground + 0.03 * h, ground - 0.2 * h, "#ffcb94", 0.34 * pull);
     // The elephant's weight and feet stay on the paving behind the couple.
-    let elWidth = W * (tall ? 0.309 : 0.44),
-      elX = center - W * (tall ? 0.247 : 0.461),
-      elY = ground + W * (tall ? -0.002 : 0.035);
-    shadow(elX, elY, 0.51 * elWidth, 0.78);
-    const trunk = 1 - cos((s - 61) * 1.05);
-    if (trunk < 1)
-      morph(
-        "05/Elephant",
-        "01",
-        "02",
-        trunk,
-        elX,
-        elY + 0.03 * elWidth,
-        elWidth,
-        0,
-        1,
-      );
-    else
-      morph(
-        "05/Elephant",
-        "02",
-        "04",
-        trunk - 1,
-        elX,
-        elY + 0.03 * elWidth,
-        elWidth,
-        0,
-        1,
-      );
+    let elWidth = W * (tall ? 0.42 : 0.5),
+      elX = center - W * (tall ? 0.365 : 0.475),
+      elY = ground + W * (tall ? 0.075 : 0.062);
+    const trunk = 1 - cos((s - 61) * 1.05),
+      feet = [elX, elY + 0.03 * elWidth, elWidth, 0, 1] as const;
+    const elephant = () =>
+      trunk < 1
+        ? morph("05/Elephant", "01", "02", trunk, ...feet)
+        : morph("05/Elephant", "02", "04", trunk - 1, ...feet);
+    shadow(elX, elY, 0.46 * elWidth, 0.6);
+    grounded(elephant, elY - 0.012 * elWidth, {
+      len: 0.24,
+      skew: -0.3,
+      dark: 0.4,
+      tone: "#1e0b06",
+      shine: 0.12,
+    });
+    elephant();
     for (let j of [-1, 1]) {
       lamp(
-        center + (tall ? j * 0.372 : j < 0 ? -0.74 : 0.614) * W,
+        center + (tall ? (j < 0 ? -0.7 : 0.372) : j < 0 ? -0.79 : 0.614) * W,
         ground + 0.177 * W,
         W * 0.355,
       );
@@ -1700,31 +1962,56 @@ export function render(
         (1 - 0.215 * (1 - approach)),
       px = x + (tall ? 0.115 : 0.17) * w;
     const fy = h * (0.899 + q * 0.886 - 0.115 * (1 - approach) + 0.065 * ex);
-    const gap = (0.18 + 0.118 * (1 - E(63.2, 66.3))) * height;
+    const gap = (0.18 + 0.118 * (1 - approach)) * height;
     const met = t >= 66.45;
-    const pace = clamp((t - 62.6) / 3.85) * 23;
-    for (let j of [-1, 1]) {
-      let a = px + j * gap;
-      shadow(a, fy, 0.204 * height, 0.71);
-      if (!met)
-        pose(
-          "10/" + (j < 0 ? "Arushi" : "Jatin"),
-          1 + (pace % 8),
-          a,
-          fy,
-          (height * 416) / 680,
-          height,
-          0.963,
-        );
-    }
-    if (met) {
+    // Both step off together and land the last step together.
+    const pace = min(22.999, approach * 23);
+    faceX = px;
+    const pair = () => {
+      if (!met) {
+        for (let j of [-1, 1])
+          pose(
+            "10/" + (j < 0 ? "Arushi" : "Jatin"),
+            1 + (pace % 8),
+            px + j * gap,
+            fy,
+            (height * 416) / 680,
+            height,
+            0.963,
+          );
+        return;
+      }
       const spot = [px, fy, height, height, 0.963] as const;
       if (t < 66.85) strip("T/greet", (t - 66.45) / 0.4, px, fy, height, 0.963);
       else if (t < 67.13) dance("07", ...spot);
       else if (t < 67.58) step("07", "08", (t - 67.13) / 0.45, ...spot);
-      else if (t < 67.95) dance("08", ...spot);
-      else step("08", "09", (t - 67.95) / 0.5, ...spot);
-    }
+      else if (t < 67.9) dance("08", ...spot);
+      else if (t < 68.4) step("08", "09", (t - 67.9) / 0.5, ...spot);
+      else {
+        // He bows, she bows in answer, then both rise and smile.
+        const r = playAt(t) - playAt(68.4),
+          his = ease(r, 0, 0.6) * (1 - ease(r, 1.05, 1.65)),
+          hers = ease(r, 1.15, 1.75) * (1 - ease(r, 2.45, 3.1)),
+          tallAgain = ease(r, 2.5, 3);
+        if (tallAgain > 0.1)
+          cel(
+            "N/Up",
+            Math.max(1, Math.round(between["N/Up"] * tallAgain)),
+            ...spot,
+          );
+        else cel("N/J", Math.round((between["N/J"] - 1) * his), ...spot);
+        cel("N/A", Math.round((between["N/A"] - 1) * hers), ...spot);
+      }
+    };
+    for (let j of [-1, 1]) shadow(px + j * gap, fy, 0.18 * height, 0.62);
+    grounded(pair, fy - 0.008 * height, {
+      len: 0.24,
+      skew: tall ? 0.1 : 0.3,
+      dark: 0.42,
+      tone: "#1e0b06",
+      shine: 0.14,
+    });
+    pair();
     alpha(E(60, 62), () => petals(46, s, "rose"));
   }
   const sill = h * (0.786 + 0.15 * (1 - E(69, 72)));
