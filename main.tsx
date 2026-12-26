@@ -293,6 +293,7 @@ let t = 0,
   started = false,
   speed = 1,
   music = true,
+  hush = false,
   ready = false,
   last = 0,
   w = 0,
@@ -421,19 +422,36 @@ function controls() {
   $("#music path").setAttribute("d", music ? paths.music : paths.silent);
   $("#speed output").textContent = speed + "×";
 }
+/** The song runs on its own, from the moment the page opens. Only the Music and
+ * Pause buttons stop it, or leaving the page. */
 function sound() {
-  if (music && playing) {
-    audio.play().catch(() => {});
-  } else audio.pause();
+  if (music && !hush && !document.hidden) audio.play().catch(() => {});
+  else audio.pause();
 }
+// Most browsers hold sound back until the guest touches the page, so if the
+// first try is refused, the first tap, click or key anywhere starts it.
+const touches = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+const firstTouch = () => {
+  if (audio.paused) sound();
+};
+touches.forEach((k) => addEventListener(k, firstTouch, true));
+audio.addEventListener(
+  "playing",
+  () => touches.forEach((k) => removeEventListener(k, firstTouch, true)),
+  { once: true },
+);
+sound();
 function play(on: boolean) {
   // Avoid compositor drift on mobile. Hand off the playhead to the native
   // scrollbar once, at the instant playback yields to a gesture or pause.
   if (!on && playing) scrollTo(0, (t / total) * limit);
-  if (on) started = true;
+  if (on) {
+    started = true;
+    hush = false;
+  }
   playing = on;
   controls();
-  sound();
+  if (on) sound();
 }
 function seek(to: number) {
   t = to;
@@ -444,7 +462,8 @@ function startFilm() {
   if (!ready) return;
   cancel();
   frozen = false;
-  audio.currentTime = 0;
+  // A replay starts the song again; the first play lets it carry on.
+  if (t > 0) audio.currentTime = 0;
   seek(0);
   replayAt = performance.now();
   play(true);
@@ -454,7 +473,9 @@ function toggle() {
   if (!playing && t >= total - 0.005) return startFilm();
   frozen = false;
   cancel();
+  hush = playing;
   play(!playing);
+  sound();
   draw();
 }
 function speedChange(to: number) {
@@ -463,6 +484,7 @@ function speedChange(to: number) {
 }
 function musicChange() {
   music = !music;
+  hush = false;
   controls();
   sound();
 }
@@ -567,6 +589,7 @@ addEventListener("keydown", (e) => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && playing) play(false);
+  sound();
   last = performance.now();
 });
 // The furthest point whose pictures have arrived.
@@ -600,7 +623,6 @@ function loop(now: number) {
         started = jump.to > 0;
         seek(jump.to);
         controls();
-        audio.currentTime = jump.to % (audio.duration || 32);
       }
       if (v >= 1) cancel();
     } else if (playing) {

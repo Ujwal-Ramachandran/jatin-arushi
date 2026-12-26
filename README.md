@@ -37,7 +37,7 @@ Every push to main redeploys on Vercel (preset Vite, build `npm run build`, outp
 - **Timing:** `starts` and `blends` near the end of src/film.ts set when each scene begins. `holds` at the top sets where the story pauses for reading, and for how long.
 - **Birds:** the `stops` lists in src/film.ts, one for phones and one for laptops.
 - **Scenery:** draw wide pictures with `cover` (crops) or `band` (repeats), and pillars with `pillar`, so nothing is stretched.
-- **Music:** replace public/melody.mp3. The current tune is a placeholder.
+- **Music:** public/melody.mp3, trimmed so the song starts at once. It plays from the moment the page opens; where the browser blocks that, the guest's first tap starts it. It loops, and only the Music and Pause buttons (or leaving the page) stop it.
 
 ## Map
 
