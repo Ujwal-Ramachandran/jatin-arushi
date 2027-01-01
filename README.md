@@ -30,10 +30,10 @@ Every push to main redeploys on Vercel (preset Vite, build `npm run build`, outp
 ## Changing things
 
 - **Event details:** edit data.ts. The date and time line in each caption is in `captions` in main.tsx, and the family names are in main.tsx too.
-- **Swapping a picture:** keep the file name, size and transparent margins, and nothing else needs to change.
-- **Swapping a pose of a person:** also rebuild the in-between drawings, which bend one pose into the next so nobody is ever shown twice. The scripts are in tools/poses/ (Python with numpy, scipy, opencv and Pillow). motion.py makes the Vancouver walk, the smile, the laughter, the turn and the bow from the motion art. The numbers in it mark where heads, hands, feet and hems are.
+- **Drawings of Jatin and Arushi:** each scene uses one clean drawing of them and moves only the parts that should move (legs, arms, a slow tilt of the head), so faces are never stretched and clothes do not change from frame to frame. The scripts are in tools/poses: walks.py, delhi.py, haldi.py, hands.py (ring close-up) and sways.py (ring, dance, wedding). Run one from the project root with `python3 tools/poses/walks.py <folder of HD character frames>`; that folder stays outside this repo. They write public/paint and src/images.json. Needs Python with numpy, scipy, opencv-python and Pillow.
+- **Swapping a drawing of Jatin or Arushi:** put the new drawing in the folder of HD character frames (one folder per scene, kept outside this repo), then run `python3 tools/poses/couple.py <that folder>`. It evens out the colours, makes the in-between drawings that bend one pose into the next so nobody is ever shown twice, and writes public/paint, src/images.json and src/couple.json. Add `--view some-folder` to get contact sheets instead. Needs Python with numpy, scipy, opencv-python and Pillow. tools/poses/walkpoints.py marks the joints on the walking drawings.
 - **Shadows:** `grounded` in src/film.ts gives anything standing on a floor its shadow and reflection.
-- **Ring close-up:** tools/poses/ring.py builds the hand layers from Arushi-hand, Jatin-hand and Ring in public/paint/09/Detail. The timing is in `ringClose` in src/film.ts, in seconds.
+- **Ring close-up:** the layers are in public/paint/09/Hand. The timing is in `ringClose` in src/film.ts, in seconds.
 - **Timing:** `starts` and `blends` near the end of src/film.ts set when each scene begins. `holds` at the top sets where the story pauses for reading, and for how long.
 - **Birds:** the `stops` lists in src/film.ts, one for phones and one for laptops.
 - **Scenery:** draw wide pictures with `cover` (crops) or `band` (repeats), and pillars with `pillar`, so nothing is stretched.

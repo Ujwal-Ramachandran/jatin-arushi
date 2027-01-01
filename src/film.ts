@@ -11,7 +11,7 @@ const holds: [number, number, number?][] = [
   [39.2, 4], // Haldi details
   [42.8, 0.8], // sun gives way to moon
   [46.68, 5.6, 0.5], // the ring exchange
-  [50.4, 0.9, 0.85], // her turn
+  [50.4, 0.9, 0.85], // they dance
   [52.6, 4.8], // Engagement details
   [56, 0.6], // morning
   [68.95, 3.5], // Wedding details
@@ -66,12 +66,14 @@ const sizes = inventory as Record<string, Size>;
 // memory and never plays past the last scene that is ready.
 const scenes: [number, RegExp][] = [
   [0, /^(prior|D|fx)\/|^11\/Vine|^Sh\/Roses/],
-  [2.6, /^02\//],
+  [2.6, /^02\/(?!Walk|Settle|Arushi|Jatin)/],
+  [2.6, /^02\/(Walk|Settle|Arushi)/],
+  [5.4, /^02\/Jatin/],
   [21.4, /^(07|Sh)\//],
   [30.4, /^08\//],
   [40.4, /^06\//],
-  [43, /^(09|M)\/|^T\/ring|^Motion/],
-  [57.2, /^(05|10|N)\/|^T\/greet/],
+  [43, /^(09|M)\//],
+  [57.2, /^(05|10)\//],
   [69.1, /^11\//],
 ];
 const sceneOf = (k: string) => scenes.findIndex((g) => g[1].test(k));
@@ -139,9 +141,7 @@ const between: Record<string, number> = {};
 for (const k of Object.keys(sizes)) {
   const m =
     k.match(/^(.*\d-\d+)\/\d+$/) ||
-    k.match(
-      /^(T\/\w+|02\/(?:Walk|Settle)|07\/Smile[AJ]|08\/Joy[AJ]|M\/(?:turn|end)|N\/\w+)\/\d+$/,
-    );
+    k.match(/^(02\/(?:Walk|Settle)|07\/Smile[AJ]|08\/Joy[AJ])\/\d+$/);
   if (m) between[m[1]] = (between[m[1]] || 0) + 1;
 }
 /** Event text on screen. Petals stay clear of it. */
@@ -614,17 +614,6 @@ export function render(
     if (p < 0.001) return put(k + "/" + num(a), X, Y, W, H, anchor);
     morph(k, num(a), num(next), p, X, Y, W, H, anchor);
   }
-  function strip(
-    k: string,
-    p: number,
-    X: number,
-    Y: number,
-    W: number,
-    an = 1,
-  ) {
-    const n = between[k];
-    put(k + "/" + (1 + min(n - 1, Math.floor(clamp(p) * n))), X, Y, W, 0, an);
-  }
   function title() {
     const z = 1 + 0.032 * E(0, 4) + 0.005 * sin(0.54 * s);
     base(tall ? "prior/158" : "prior/159", z * 1.03, h * 0.018);
@@ -784,7 +773,7 @@ export function render(
         a = cx(j ? 0.822 : 0.184) + (j ? 1 : -1) * (reachOf - d) * px;
       const spot = [a, root, (sc * 416) / 680, sc, 0.963] as const,
         up = max(until + 0.6, 8.7),
-        look = 10 + 2 * E(up, up + 1.1);
+        look = 10 + 2 * E(up, up + 1.9);
       const at = (table: number[], v: number) => {
         let i = 0;
         while (i < table.length - 2 && v >= table[i + 1]) i++;
@@ -800,12 +789,12 @@ export function render(
           );
         else if (d < 3 * 173) {
           const step = Math.floor(d / 173),
-            f = Math.round(3 * at([0, 52, 102, 130, 173], d % 173));
-          cel(k("Walk"), (((step + 1) % 2) * 12 + f) % 24, ...spot);
+            f = Math.round(6 * at([0, 52, 102, 130, 173], d % 173));
+          cel(k("Walk"), (((step + 1) % 2) * 24 + f) % 48, ...spot);
         } else {
-          const f = Math.round((5 * (d - 3 * 173)) / 82);
+          const f = Math.round((10 * (d - 3 * 173)) / 82);
           if (f === 0) cel(k("Walk"), 0, ...spot);
-          else if (f > 4) pose(k("Arushi"), 10, ...spot);
+          else if (f > 9) pose(k("Arushi"), 10, ...spot);
           else cel(k("Settle"), f, ...spot);
         }
       };
@@ -1046,7 +1035,9 @@ export function render(
     cover("Sh/Lake", 0, lake - 2, w, h * 0.34, 0);
     ripple(lake, h * 0.24, 0.55);
     band("Sh/Shore", x - w * slide * 0.06, lake + 0.005 * h, h * 0.154, 1);
-    let tw = min(w * (tall ? 0.82 : 0.88), h * (tall ? 0.44 : 0.86)) * (1 + 0.28 * q),
+    let tw =
+        min(w * (tall ? 0.82 : 0.88), h * (tall ? 0.44 : 0.86)) *
+        (1 + 0.28 * q),
       // Phone: the temple stands left of centre, so its steps lead into open sky.
       ex = x + (tall ? -0.115 : 0.19) * w * reveal - 0.3 * w * slide;
     c.save();
@@ -1078,8 +1069,8 @@ export function render(
     const af = 1 + E(26.3, 26.96) + E(27.25, 27.9) + E(28.06, 28.65);
     // She smiles first, then he does.
     const since = playAt(t) - playAt(28.72),
-      sheSmiles = Math.round(between["07/SmileA"] * ease(since, 0, 0.55)),
-      heSmiles = Math.round(between["07/SmileJ"] * ease(since, 0.5, 1.15));
+      sheSmiles = Math.round(between["07/SmileA"] * ease(since, 0, 1)),
+      heSmiles = Math.round(between["07/SmileJ"] * ease(since, 0.6, 1.7));
     const seated = () => {
       put(k("Bench"), bx, sy + (609 * pair) / 1460, (pair * 1440) / 1460, 0, 0);
       if (heSmiles) cel(k("SmileJ"), heSmiles, bx, sy, pair, 0, 0);
@@ -1237,11 +1228,11 @@ export function render(
     // Laughter: a smile, a laugh, and more of it for as long as they stand there.
     const again = (d: number) => {
       const c = (s + d) % 6.5;
-      return E(38.6, 39) * ease(c, 3, 3.4) * (1 - ease(c, 4.7, 5.2));
+      return E(38.6, 39) * ease(c, 2.8, 3.5) * (1 - ease(c, 4.7, 5.5));
     };
     const joy = (from: number, d: number) =>
-      E(from, from + 0.42) *
-      (1 + max(E(from + 0.45, from + 0.8) * (1 - E(38, 38.5)), again(d)));
+      E(from, from + 0.6) *
+      (1 + max(E(from + 0.45, from + 1.1) * (1 - E(38, 38.5)), again(d)));
     const joyJ = joy(36.5, 0),
       joyA = joy(36.82, 0.35);
     const laughing = (k: string, v: number, one: number, sway: number) =>
@@ -1257,9 +1248,9 @@ export function render(
         0.005 * sin(5.2 * s + sway) * max(0, v - 1),
       );
     const couple = () => {
-      if (joyJ > 0.13) laughing("08/JoyJ", joyJ, 4, 0);
+      if (joyJ > 0.05) laughing("08/JoyJ", joyJ, 12, 0);
       else pose("08/Jatin", jf, ux, foot, W);
-      if (joyA > 0.11) laughing("08/JoyA", joyA, 5, 1.2);
+      if (joyA > 0.05) laughing("08/JoyA", joyA, 12, 1.2);
       else if (rest > 0)
         morph("08/Arushi", "02", "04", rest, ux, foot, W, 0, 1);
       else pose("08/Arushi", af, ux, foot, W);
@@ -1409,45 +1400,6 @@ export function render(
       );
     }
   }
-  // The dance and the greeting share one sheet of drawings.
-  function dance(
-    n: string,
-    X: number,
-    Y: number,
-    W: number,
-    H: number,
-    anchor: number,
-  ) {
-    const i = +n - 1;
-    c.drawImage(
-      images.Motion,
-      (i % 3) * 418,
-      Math.floor(i / 3) * 418,
-      418,
-      418,
-      X - W / 2,
-      Y - H * anchor,
-      W,
-      H,
-    );
-  }
-  function step(
-    a: string,
-    b: string,
-    u: number,
-    X: number,
-    Y: number,
-    W: number,
-    H: number,
-    anchor: number,
-  ) {
-    const k = "M/" + +a + "-" + +b,
-      n = between[k],
-      i = Math.round(clamp(u) * (n + 1));
-    if (i === 0) return dance(a, X, Y, W, H, anchor);
-    if (i === n + 1) return dance(b, X, Y, W, H, anchor);
-    put(k + "/" + i, X, Y, W, H, anchor);
-  }
   function night() {
     // Push in to the hands and back out, instead of fading giant hands over them.
     const push = pulse(45.1, 46.05, 47.3, 48.1);
@@ -1465,7 +1417,9 @@ export function render(
   }
   const ring = pulse(45.62, 46.06, 47.3, 47.85),
     // The hands show only while the couple is fully covered.
-    hands = pulse(46, 46.14, 47.18, 47.34);
+    hands =
+      ease(playAt(t), playAt(46), playAt(46) + 0.75) *
+      (1 - ease(playAt(t), playAt(47.34) - 0.6, playAt(47.34)));
   const lanternY = 0.29 * h;
   function nightScene() {
     const rise = 1 - E(43, 46),
@@ -1567,47 +1521,28 @@ export function render(
       (1 + 0.05 * E(44.6, 47.2) - 0.154 * E(48, 51));
     const foot = 0.908 * h + v,
       px = x + (wide ? 0.13 * w : 0.018 * w * (1 - E(47.5, 50)));
-    const a = 1 + E(44.6, 45.4) + E(46.08, 46.14) + E(47.34, 47.98);
     const p = E(48.12, 48.9);
     faceX = px;
-    const dancers = () => {
-      if (t < 48.12) {
-        pose("09/Jatin", a, px, foot, W);
-        pose("09/Arushi", a, px, foot, W);
-        return;
-      }
-      const fy = foot - 0.019 * W,
-        spot = [px, fy, W, W, 0.963] as const,
-        // the turn is painted on a wider sheet, so her hair has room to fly
-        broad = [px, fy, (W * 498) / 418, W, 0.963] as const,
-        turn = between["M/turn"],
-        end = between["M/end"];
-      if (t < 48.72) strip("T/ring", (t - 48.12) / 0.6, px, foot, W);
-      else if (t < 48.95) dance("01", ...spot);
-      else if (t < 49.3) step("01", "02", (t - 48.95) / 0.35, ...spot);
-      else if (t < 49.38) dance("02", ...spot);
-      else if (t < 49.62) step("02", "03", (t - 49.38) / 0.24, ...spot);
-      // Once round, quick in the middle and easing out of it.
-      else if (t < 51.35)
-        cel(
-          "M/turn",
-          1 +
-            min(
-              turn - 1,
-              Math.floor(turn * mix((t - 49.62) / 1.73, E(49.62, 51.35), 0.35)),
-            ),
-          ...broad,
-        );
-      else if (t < 51.6) cel("M/turn", turn, ...broad);
-      else
-        cel(
-          "M/end",
-          1 + min(end - 1, Math.floor(end * E(51.6, 52.15))),
-          ...broad,
-        );
-    };
-    shadow(px - 0.223 * W, foot - 0.02 * W, 0.2 * W);
-    shadow(px + 0.214 * W, foot - 0.023 * W, 0.15 * W);
+    // He shows her the ring; after the close-up they dance, a slow sway that
+    // goes on for as long as the guest stays. Each loop ends where it began.
+    const fy = foot - 0.018 * W,
+      tallness = 1.083 * W;
+    const both = (k: string, H: number, an: number) =>
+      put(k, px, fy, (H * sizes[k][0]) / sizes[k][1], H, an);
+    const dancers = () =>
+      t < 46.6
+        ? both(
+            "09/Show/" + Math.round(20 + 20 * sin(1.3 * s)),
+            tallness,
+            0.9207,
+          )
+        : both(
+            "M/Dance/" + Math.floor(((s / 4.8) % 1) * 120),
+            1.0314 * tallness,
+            0.9165,
+          );
+    shadow(px - 0.16 * W, foot - 0.02 * W, 0.25 * W);
+    shadow(px + 0.24 * W, foot - 0.023 * W, 0.13 * W);
     grounded(dancers, foot - 0.03 * W, {
       len: 0.25,
       skew: tall ? 0.14 : 0.3,
@@ -1616,13 +1551,6 @@ export function render(
       shine: 0.13,
     });
     dancers();
-    glow(
-      px + W * 0.006,
-      foot - W * 0.59,
-      0.062 * W,
-      "#fff8d7",
-      0.7 * pulse(46.1, 46.54, 47.16, 47.87),
-    );
     alpha(p, () => petals(12, s, "rose"));
   }
   function ringClose() {
@@ -1657,66 +1585,41 @@ export function render(
       // Seconds of playing time since the hands appeared.
       const r = playAt(t) - playAt(46.06),
         at = (a: number, b: number) => ease(r, a, b);
-      // Hand pixels to screen, so that the ring lands near the middle.
-      const z = tall
-          ? (1.5 * w) / 1005
-          : max(0.74 * w, min(w, h * 1.25)) / 1005,
-        ox = x - (tall ? 815 : 770) * z,
-        oy = h * (tall ? 0.5 : 0.53) - 95 * z,
-        breath = 2.5 * sin(1.3 * s);
+      // Hand pixels to screen, so that the ring lands near the middle. The
+      // sheets are 3340 x 1280, and the ring comes to rest at 1907, 525.
+      const z = tall ? w / 1500 : max(w / 2300, min(w, 1.25 * h) / 1900),
+        ox = x - (tall ? 1880 : 1860) * z,
+        oy = h * (tall ? 0.5 : 0.53) - 640 * z;
       // He comes in from the right, steadies at her fingertip, slides the ring
       // on, eases over the knuckle, settles it, opens his fingers and draws back.
       const come = at(0.1, 1.5),
         slide = 0.52 * at(1.75, 2.95) + 0.48 * at(2.85, 4.05),
-        open = at(4.25, 4.75),
-        leave = at(4.55, 6.3),
-        press = 3 * sin(PI * clamp((r - 1.75) / 2.4));
-      const herX = -36 * (1 - at(0, 1.4)),
-        herY = breath + press;
-      const rx = mix(1002, 766, slide) + 250 * (1 - come),
-        ry = mix(79, 75, slide) - 5 * sin(PI * slide) - 34 * (1 - come),
-        rh = 62;
-      const px = (u: number) => ox + (u + herX * come) * z,
-        py = (v: number) => oy + (v + herY) * z;
-      const her = (n: string) =>
-        put("09/Detail/" + n, px(502.5), py(0), 1005 * z, 0, 0);
+        open = at(4.2, 4.8),
+        leave = at(4.6, 6.4);
+      const herX = -80 * (1 - at(0, 1.4)),
+        herY = 5 * sin(1.3 * s) + 7 * sin(PI * clamp((r - 1.75) / 2.4));
+      const gx = mix(2395, 1907, slide) + 720 * (1 - come),
+        gy = mix(579, 525, slide) - 90 * (1 - come);
+      const part = (n: string, dx = 0, dy = 0) =>
+        put(
+          "09/Hand/" + n,
+          ox + (1670 + herX + dx) * z,
+          oy + (herY + dy) * z,
+          3340 * z,
+          0,
+          0,
+        );
       const step = Math.round(5 * open),
-        hx = rx + 200 * leave + 14 * open,
-        hy = ry - 46 * leave - 4 * open;
-      const his = (n: string) =>
-        put(
-          "09/Detail/Jatin-" + n + "-" + step,
-          px(hx - 17 + 443.5),
-          py(hy - 173),
-          887 * z,
-          0,
-          0,
-        );
-      const hoop = (front: boolean) => {
-        c.save();
-        c.beginPath();
-        // The near half of the ring crosses over her finger, the far half goes
-        // behind it.
-        if (front) c.rect(px(rx - 60), py(ry - 90), 60 * z, 200 * z);
-        else c.rect(px(rx - 60), py(ry - 90), 120 * z, 200 * z);
-        c.clip();
-        put(
-          "09/Detail/Ring",
-          px(rx),
-          py(ry + 0.44 * rh),
-          (rh * z * 235) / 420,
-          rh * z,
-          1,
-          false,
-          0.05 * (1 - slide),
-        );
-        c.restore();
-      };
+        hx = gx - 1503 + 560 * leave,
+        hy = gy - 458 - 120 * leave;
+      const his = (n: string) => part(n + "-" + step, hx, hy);
+      const hoop = () => part("Hoop", gx - 1503, gy - 458),
+        worn = gx < 2215;
       const cast = (on: boolean) => {
         c.shadowColor = on ? "#3a120566" : "transparent";
         // Shadows are measured in real pixels.
-        c.shadowBlur = on ? (14 * z * layer.width) / w : 0;
-        c.shadowOffsetY = on ? (5 * z * layer.width) / w : 0;
+        c.shadowBlur = on ? (30 * z * layer.width) / w : 0;
+        c.shadowOffsetY = on ? (12 * z * layer.width) / w : 0;
       };
       // Drawn on a sheet of their own, so they fade as one picture. The view
       // leans in while the ring slides home.
@@ -1731,44 +1634,36 @@ export function render(
       c.scale(lean, lean);
       c.translate(-x, -h * 0.5);
       {
-        his("hold");
-        hoop(false);
+        his("His");
+        if (!worn) hoop();
         cast(true);
-        her("Arushi-ring-finger");
+        part("Her");
         cast(false);
-        // A thin shadow where the ring rests on her skin.
-        const on = clamp((968 - rx) / 30);
-        if (on > 0) {
-          c.strokeStyle = "#7a35145c";
-          c.lineWidth = 3 * z;
+        if (worn) part("Worn", gx - 1907, gy - 525);
+        else {
+          // The near side of the ring and its stone pass in front of her finger.
+          const X = ox + (gx + herX) * z,
+            Y = oy + (gy + herY) * z;
+          c.save();
           c.beginPath();
-          c.ellipse(
-            px(rx + 2),
-            py(ry),
-            13 * z,
-            14 * z * on,
-            0,
-            0.62 * PI,
-            1.38 * PI,
-          );
-          c.stroke();
+          c.rect(X - 75 * z, Y - 50 * z, 64 * z, 220 * z);
+          c.rect(X - 48 * z, Y - 48 * z, 100 * z, 86 * z);
+          c.clip();
+          hoop();
+          c.restore();
         }
-        hoop(true);
-        his("tips");
-        cast(true);
-        her("Arushi-front");
-        cast(false);
+        his("Tip");
         // The diamond catches the light once the ring is home.
         const shine = at(4.7, 5.3),
-          dx = px(rx),
-          dy = py(ry - 0.47 * rh),
-          ray = 34 * z * (0.8 + 0.2 * sin(2.2 * s));
-        glow(dx, dy, 52 * z, "#fff3c4", 0.75 * shine);
+          dx = ox + (gx - 3 + herX) * z,
+          dy = oy + (gy - 14 + herY) * z,
+          ray = 70 * z * (0.8 + 0.2 * sin(2.2 * s));
+        glow(dx, dy, 105 * z, "#fff3c4", 0.75 * shine);
         alpha(shine, () => {
           c.fillStyle = "#fffdf0";
           for (const a of [0, PI / 2]) {
             c.beginPath();
-            c.ellipse(dx, dy, ray, 1.5 * z, a, 0, 7);
+            c.ellipse(dx, dy, ray, 3 * z, a, 0, 7);
             c.fill();
           }
         });
@@ -1963,44 +1858,31 @@ export function render(
       px = x + (tall ? 0.115 : 0.17) * w;
     const fy = h * (0.899 + q * 0.886 - 0.115 * (1 - approach) + 0.065 * ex);
     const gap = (0.18 + 0.118 * (1 - approach)) * height;
-    const met = t >= 66.45;
-    // Both step off together and land the last step together.
-    const pace = min(22.999, approach * 23);
+    // Three full strides each, slowing only for the last one.
+    const pace = approach * 3;
     faceX = px;
+    // They walk up with folded hands. He bows, she bows in answer, and both
+    // rise smiling.
+    const r = playAt(t) - playAt(67.2),
+      his = ease(r, 0, 1) * (1 - ease(r, 1.5, 2.5)),
+      hers = ease(r, 1.9, 2.9) * (1 - ease(r, 3.4, 4.4)),
+      H = 1.08 * height;
     const pair = () => {
-      if (!met) {
-        for (let j of [-1, 1])
-          pose(
-            "10/" + (j < 0 ? "Arushi" : "Jatin"),
-            1 + (pace % 8),
-            px + j * gap,
-            fy,
-            (height * 416) / 680,
-            height,
-            0.963,
-          );
-        return;
-      }
-      const spot = [px, fy, height, height, 0.963] as const;
-      if (t < 66.85) strip("T/greet", (t - 66.45) / 0.4, px, fy, height, 0.963);
-      else if (t < 67.13) dance("07", ...spot);
-      else if (t < 67.58) step("07", "08", (t - 67.13) / 0.45, ...spot);
-      else if (t < 67.9) dance("08", ...spot);
-      else if (t < 68.4) step("08", "09", (t - 67.9) / 0.5, ...spot);
-      else {
-        // He bows, she bows in answer, then both rise and smile.
-        const r = playAt(t) - playAt(68.4),
-          his = ease(r, 0, 0.6) * (1 - ease(r, 1.05, 1.65)),
-          hers = ease(r, 1.15, 1.75) * (1 - ease(r, 2.45, 3.1)),
-          tallAgain = ease(r, 2.5, 3);
-        if (tallAgain > 0.1)
-          cel(
-            "N/Up",
-            Math.max(1, Math.round(between["N/Up"] * tallAgain)),
-            ...spot,
-          );
-        else cel("N/J", Math.round((between["N/J"] - 1) * his), ...spot);
-        cel("N/A", Math.round((between["N/A"] - 1) * hers), ...spot);
+      for (let j of [-1, 1]) {
+        const who = "10/" + (j < 0 ? "Arushi" : "Jatin"),
+          k =
+            pace < 3
+              ? who + "/Walk/" + (Math.floor(pace * 32) % 32)
+              : who + "/Bow/" + Math.round(16 * (j < 0 ? hers : his)),
+          z = sizes[k];
+        put(
+          k,
+          px + j * (gap - 0.18 * height),
+          fy,
+          (H * z[0]) / z[1],
+          H,
+          0.9233,
+        );
       }
     };
     for (let j of [-1, 1]) shadow(px + j * gap, fy, 0.18 * height, 0.62);
@@ -2278,7 +2160,8 @@ export function render(
       b += m * 0.009 * sin(3 * s + j);
       a += m * 0.008 * cos(2 * s + j);
     }
-    if (kind === "Perch" && t > 23) shadow(a, b, width * 0.243, 0.42);
+    if (kind === "Perch" && t > 23)
+      alpha(opacity, () => shadow(a, b, width * 0.243, 0.42));
     c.save();
     c.shadowColor = "#48230db0";
     c.shadowBlur = m * 0.008;
